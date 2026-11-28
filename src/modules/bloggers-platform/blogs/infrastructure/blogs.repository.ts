@@ -4,7 +4,6 @@ import { Types } from 'mongoose';
 import { Blog } from '../domain/blog.entity';
 import type { BlogDocument, BlogModelType } from '../domain/blog.entity';
 import { PostgresService } from '../../../../core/postgres.service';
-import { User } from '../../../user-accounts/domain/user.entity';
 
 @Injectable()
 export class BlogsRepository {
