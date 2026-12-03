@@ -28,6 +28,7 @@ import { UpdateCommentUseCase } from './comments/application/usecases/update-com
 import { DeleteCommentUseCase } from './comments/application/usecases/delete-comment.usecase';
 import { UpdatePostLikeStatusUseCase } from './posts/application/usecases/update-post-like-status.usecase';
 import { UpdateCommentLikeStatusUseCase } from './comments/application/usecases/update-comment-like-status.usecase';
+import { SaBlogsController } from './blogs/api/sa-blogs.controller';
 
 @Module({
    imports: [
@@ -55,7 +56,12 @@ import { UpdateCommentLikeStatusUseCase } from './comments/application/usecases/
          },
       ]),
    ],
-   controllers: [BlogsController, PostsController, CommentsController],
+   controllers: [
+      BlogsController,
+      SaBlogsController,
+      PostsController,
+      CommentsController,
+   ],
    providers: [
       BlogsRepository,
       BlogsQueryRepository,

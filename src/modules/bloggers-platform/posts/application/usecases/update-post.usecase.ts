@@ -25,7 +25,7 @@ export class UpdatePostUseCase implements ICommandHandler<
    async execute({ postId, dto }: UpdatePostCommand): Promise<void> {
       const post = await this.postsRepository.findById(postId);
 
-      if (!post) {
+      if (!post || post.blogId !== dto.blogId) {
          throw new DomainException({
             code: DomainExceptionCode.NotFound,
             message: 'Post not found',

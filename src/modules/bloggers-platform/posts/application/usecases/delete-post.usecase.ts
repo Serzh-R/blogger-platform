@@ -6,7 +6,10 @@ import { DomainException } from '../../../../../core/exceptions/domain-exception
 import { DomainExceptionCode } from '../../../../../core/exceptions/domain-exception-codes';
 
 export class DeletePostCommand {
-   constructor(public readonly postId: string) {}
+   constructor(
+      public readonly postId: string,
+      public readonly blogId: string,
+   ) {}
 }
 
 @CommandHandler(DeletePostCommand)
@@ -20,10 +23,10 @@ export class DeletePostUseCase implements ICommandHandler<
       private readonly likesRepository: LikesRepository,
    ) {}
 
-   async execute({ postId }: DeletePostCommand): Promise<void> {
+   async execute({ postId, blogId }: DeletePostCommand): Promise<void> {
       const post = await this.postsRepository.findById(postId);
 
-      if (!post) {
+      if (!post || post.blogId !== blogId) {
          throw new DomainException({
             code: DomainExceptionCode.NotFound,
             message: 'Post not found',
