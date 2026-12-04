@@ -5,6 +5,7 @@ import { CommentsRepository } from '../../../comments/infrastructure/comments.re
 import { LikesRepository } from '../../../likes/infrastructure/likes.repository';
 import { DomainException } from '../../../../../core/exceptions/domain-exceptions';
 import { DomainExceptionCode } from '../../../../../core/exceptions/domain-exception-codes';
+import { BlogsQueryRepository } from '../../infrastructure/query/blogs.query-repository';
 
 export class DeleteBlogCommand {
    constructor(public readonly blogId: string) {}
@@ -16,6 +17,7 @@ export class DeleteBlogUseCase implements ICommandHandler<
    void
 > {
    constructor(
+      private readonly blogsQueryRepository: BlogsQueryRepository,
       private readonly blogsRepository: BlogsRepository,
       private readonly postsRepository: PostsRepository,
       private readonly commentsRepository: CommentsRepository,
@@ -23,7 +25,7 @@ export class DeleteBlogUseCase implements ICommandHandler<
    ) {}
 
    async execute({ blogId }: DeleteBlogCommand): Promise<void> {
-      const blog = await this.blogsRepository.findById(blogId);
+      const blog = await this.blogsQueryRepository.findById(blogId);
 
       if (!blog) {
          throw new DomainException({
@@ -43,6 +45,13 @@ export class DeleteBlogUseCase implements ICommandHandler<
 
       await this.postsRepository.deleteByBlogId(blogId);
 
-      await this.blogsRepository.delete(blog);
+      const deleteBlog = await this.blogsRepository.delete(blogId);
+
+      if (!deleteBlog) {
+         throw new DomainException({
+            code: DomainExceptionCode.NotFound,
+            message: 'Blog not found',
+         });
+      }
    }
 }

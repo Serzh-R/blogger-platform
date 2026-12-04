@@ -1,9 +1,9 @@
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { PostsRepository } from '../../infrastructure/posts.repository';
-import { BlogsRepository } from '../../../blogs/infrastructure/blogs.repository';
 import { UpdatePostDto } from '../dto/update-post.dto';
 import { DomainException } from '../../../../../core/exceptions/domain-exceptions';
 import { DomainExceptionCode } from '../../../../../core/exceptions/domain-exception-codes';
+import { BlogsQueryRepository } from '../../../blogs/infrastructure/query/blogs.query-repository';
 
 export class UpdatePostCommand {
    constructor(
@@ -19,7 +19,7 @@ export class UpdatePostUseCase implements ICommandHandler<
 > {
    constructor(
       private readonly postsRepository: PostsRepository,
-      private readonly blogsRepository: BlogsRepository,
+      private readonly blogsQueryRepository: BlogsQueryRepository,
    ) {}
 
    async execute({ postId, dto }: UpdatePostCommand): Promise<void> {
@@ -32,18 +32,12 @@ export class UpdatePostUseCase implements ICommandHandler<
          });
       }
 
-      const blog = await this.blogsRepository.findById(dto.blogId);
+      const blog = await this.blogsQueryRepository.findById(dto.blogId);
 
       if (!blog) {
          throw new DomainException({
-            code: DomainExceptionCode.BadRequest,
+            code: DomainExceptionCode.NotFound,
             message: 'Blog not found',
-            extensions: [
-               {
-                  field: 'blogId',
-                  message: 'Blog not found',
-               },
-            ],
          });
       }
 
@@ -51,7 +45,7 @@ export class UpdatePostUseCase implements ICommandHandler<
          title: dto.title,
          shortDescription: dto.shortDescription,
          content: dto.content,
-         blogId: blog._id.toString(),
+         blogId: blog.id,
          blogName: blog.name,
       });
 

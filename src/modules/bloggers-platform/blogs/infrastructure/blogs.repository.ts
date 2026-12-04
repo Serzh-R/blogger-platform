@@ -4,6 +4,9 @@ import { Types } from 'mongoose';
 import { Blog } from '../domain/blog.entity';
 import type { BlogDocument, BlogModelType } from '../domain/blog.entity';
 import { PostgresService } from '../../../../core/postgres.service';
+import { isUUID } from 'class-validator';
+import { BlogViewDto } from '../api/view-dto/blog.view-dto';
+import { UpdateBlogDomainDto } from '../domain/dto/update-blog.domain-dto';
 
 @Injectable()
 export class BlogsRepository {
@@ -32,6 +35,39 @@ export class BlogsRepository {
       return insertResponse.rows[0].id;
    }
 
+   async update(id: string, dto: UpdateBlogDomainDto): Promise<boolean> {
+      if (!isUUID(id)) {
+         return false;
+      }
+
+      const updateBlogSql =
+         'UPDATE blogs\n' +
+         '\tSET name=$2, description=$3, website_url=$4\n' +
+         '\tWHERE id = $1;';
+
+      const updateResponse = await this.postgresService.pool.query(
+         updateBlogSql,
+         [id, dto.name, dto.description, dto.websiteUrl],
+      );
+
+      return updateResponse.rowCount === 1;
+   }
+
+   async delete(id: string): Promise<boolean> {
+      if (!isUUID(id)) {
+         return false;
+      }
+
+      const deleteBlogSql = 'DELETE FROM blogs\n' + '\tWHERE id = $1';
+
+      const deleteResponse = await this.postgresService.pool.query(
+         deleteBlogSql,
+         [id],
+      );
+
+      return deleteResponse.rowCount === 1;
+   }
+
    // ****************************************************************
 
    async findById(id: string): Promise<BlogDocument | null> {
@@ -42,11 +78,11 @@ export class BlogsRepository {
       return this.BlogModel.findById(id);
    }
 
-   async save(blog: BlogDocument): Promise<void> {
+   /*async save(blog: BlogDocument): Promise<void> {
       await blog.save();
-   }
+   }*/
 
-   async delete(blog: BlogDocument): Promise<void> {
+   /*async delete(blog: BlogDocument): Promise<void> {
       await blog.deleteOne();
-   }
+   }*/
 }

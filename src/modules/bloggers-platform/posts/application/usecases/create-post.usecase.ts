@@ -3,10 +3,10 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Post } from '../../domain/post.entity';
 import type { PostModelType } from '../../domain/post.entity';
 import { PostsRepository } from '../../infrastructure/posts.repository';
-import { BlogsRepository } from '../../../blogs/infrastructure/blogs.repository';
 import { CreatePostDto } from '../dto/create-post.dto';
 import { DomainException } from '../../../../../core/exceptions/domain-exceptions';
 import { DomainExceptionCode } from '../../../../../core/exceptions/domain-exception-codes';
+import { BlogsQueryRepository } from '../../../blogs/infrastructure/query/blogs.query-repository';
 
 export class CreatePostCommand {
    constructor(public readonly dto: CreatePostDto) {}
@@ -21,11 +21,11 @@ export class CreatePostUseCase implements ICommandHandler<
       @InjectModel(Post.name)
       private readonly PostModel: PostModelType,
       private readonly postsRepository: PostsRepository,
-      private readonly blogsRepository: BlogsRepository,
+      private readonly blogsQueryRepository: BlogsQueryRepository,
    ) {}
 
    async execute({ dto }: CreatePostCommand): Promise<string> {
-      const blog = await this.blogsRepository.findById(dto.blogId);
+      const blog = await this.blogsQueryRepository.findById(dto.blogId);
 
       if (!blog) {
          throw new DomainException({
@@ -44,7 +44,7 @@ export class CreatePostUseCase implements ICommandHandler<
          title: dto.title,
          shortDescription: dto.shortDescription,
          content: dto.content,
-         blogId: blog._id.toString(),
+         blogId: blog.id,
          blogName: blog.name,
       });
 
