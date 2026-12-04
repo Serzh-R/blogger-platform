@@ -31,5 +31,9 @@ export class TestingController {
       const deleteUsersSql = 'DELETE FROM users';
 
       await this.postgresService.pool.query(deleteUsersSql);
+
+      const deleteBlogsSql = 'DELETE FROM blogs';
+
+      await this.postgresService.pool.query(deleteBlogsSql);
    }
 }

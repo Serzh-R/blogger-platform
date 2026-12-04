@@ -121,7 +121,7 @@ export class PostsController {
       return comment;
    }
 
-   @Post()
+   /*@Post()
    @UseGuards(BasicAuthGuard)
    async createPost(@Body() body: CreatePostInputDto): Promise<PostViewDto> {
       const postId = await this.commandBus.execute<CreatePostCommand, string>(
@@ -135,9 +135,9 @@ export class PostsController {
       }
 
       return post;
-   }
+   }*/
 
-   @Put(':id')
+   /* @Put(':id')
    @HttpCode(HttpStatus.NO_CONTENT)
    @UseGuards(BasicAuthGuard)
    async updatePost(
@@ -147,7 +147,7 @@ export class PostsController {
       await this.commandBus.execute<UpdatePostCommand, void>(
          new UpdatePostCommand(id, body),
       );
-   }
+   }*/
 
    @Put(':postId/like-status')
    @HttpCode(HttpStatus.NO_CONTENT)
