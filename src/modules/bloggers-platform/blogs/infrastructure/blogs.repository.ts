@@ -1,20 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Types } from 'mongoose';
 import { Blog } from '../domain/blog.entity';
-import type { BlogDocument, BlogModelType } from '../domain/blog.entity';
 import { PostgresService } from '../../../../core/postgres.service';
 import { isUUID } from 'class-validator';
-import { BlogViewDto } from '../api/view-dto/blog.view-dto';
 import { UpdateBlogDomainDto } from '../domain/dto/update-blog.domain-dto';
 
 @Injectable()
 export class BlogsRepository {
-   constructor(
-      @InjectModel(Blog.name)
-      private readonly BlogModel: BlogModelType,
-      private readonly postgresService: PostgresService,
-   ) {}
+   constructor(private readonly postgresService: PostgresService) {}
 
    // ************* SQL **********************************************
 
@@ -70,13 +62,13 @@ export class BlogsRepository {
 
    // ****************************************************************
 
-   async findById(id: string): Promise<BlogDocument | null> {
+   /*async findById(id: string): Promise<BlogDocument | null> {
       if (!Types.ObjectId.isValid(id)) {
          return null;
       }
 
       return this.BlogModel.findById(id);
-   }
+   }*/
 
    /*async save(blog: BlogDocument): Promise<void> {
       await blog.save();

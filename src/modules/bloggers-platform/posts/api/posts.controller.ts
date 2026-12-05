@@ -17,14 +17,9 @@ import { PostsQueryRepository } from '../infrastructure/query/posts.query-reposi
 import { PostViewDto } from './view-dto/post.view-dto';
 import { GetPostsQueryParams } from './input-dto/get-posts-query-params.input-dto';
 import { PaginatedViewDto } from '../../../../core/dto/paginated.view-dto';
-import { CreatePostInputDto } from './input-dto/create-post.input-dto';
-import { UpdatePostInputDto } from './input-dto/update-post.input-dto';
 import { CommentsQueryRepository } from '../../comments/infrastructure/query/comments.query-repository';
 import { GetCommentsQueryParams } from '../../comments/api/input-dto/get-comments-query-params.input-dto';
 import { CommentViewDto } from '../../comments/api/view-dto/comment.view-dto';
-import { CreatePostCommand } from '../application/usecases/create-post.usecase';
-import { UpdatePostCommand } from '../application/usecases/update-post.usecase';
-import { BasicAuthGuard } from '../../../user-accounts/guards/basic/basic-auth.guard';
 import { JwtAuthGuard } from '../../../user-accounts/guards/bearer/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../../../user-accounts/guards/bearer/optional-jwt-auth.guard';
 import { CreateCommentInputDto } from '../../comments/api/input-dto/create-comment.input-dto';

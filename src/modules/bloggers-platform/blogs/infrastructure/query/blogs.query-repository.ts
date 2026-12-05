@@ -24,13 +24,13 @@ export class BlogsQueryRepository {
          [id],
       );
 
-      const foundBlog = blogResponse.rows[0];
+      const blog = blogResponse.rows[0];
 
-      if (!foundBlog) {
+      if (!blog) {
          return null;
       }
 
-      return BlogViewDto.mapToView(foundBlog);
+      return BlogViewDto.mapToView(blog);
    }
 
    async findAll(

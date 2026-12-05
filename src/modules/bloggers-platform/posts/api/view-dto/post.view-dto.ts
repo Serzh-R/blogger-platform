@@ -1,5 +1,14 @@
-import { PostDocument } from '../../domain/post.entity';
 import { LikeStatus } from '../../../likes/domain/like-status.enum';
+
+type PostViewDtoSql = {
+   id: string;
+   title: string;
+   short_description: string;
+   content: string;
+   blog_id: string;
+   created_at: Date;
+   blog_name: string;
+};
 
 export class NewestLikeViewDto {
    addedAt: string;
@@ -25,23 +34,23 @@ export class PostViewDto {
    extendedLikesInfo: ExtendedLikesInfoViewDto;
 
    static mapToView(
-      post: PostDocument,
+      post: PostViewDtoSql,
       newestLikes: NewestLikeViewDto[],
       myStatus: LikeStatus = LikeStatus.None,
    ): PostViewDto {
       const dto = new PostViewDto();
 
-      dto.id = post._id.toString();
+      dto.id = post.id;
       dto.title = post.title;
-      dto.shortDescription = post.shortDescription;
+      dto.shortDescription = post.short_description;
       dto.content = post.content;
-      dto.blogId = post.blogId;
-      dto.blogName = post.blogName;
-      dto.createdAt = post.createdAt.toISOString();
+      dto.blogId = post.blog_id;
+      dto.blogName = post.blog_name;
+      dto.createdAt = post.created_at.toISOString();
 
       dto.extendedLikesInfo = {
-         likesCount: post.likesCount,
-         dislikesCount: post.dislikesCount,
+         likesCount: 0,
+         dislikesCount: 0,
          myStatus,
          newestLikes,
       };

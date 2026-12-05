@@ -48,8 +48,6 @@ export class CreatePostUseCase implements ICommandHandler<
          blogName: blog.name,
       });
 
-      await this.postsRepository.save(post);
-
-      return post._id.toString();
+      return await this.postsRepository.create(post);
    }
 }

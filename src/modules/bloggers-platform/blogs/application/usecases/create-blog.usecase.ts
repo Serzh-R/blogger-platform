@@ -24,9 +24,5 @@ export class CreateBlogUseCase implements ICommandHandler<
       const blog = this.BlogModel.createInstance(dto);
 
       return this.blogsRepository.create(blog);
-
-      //await this.blogsRepository.save(blog);
-
-      //return blog._id.toString();
    }
 }
