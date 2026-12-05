@@ -48,17 +48,6 @@ export class SaBlogsController {
       return this.blogsQueryRepository.findAll(query);
    }
 
-   /* @Get(':id')
-   async getById(@Param('id') id: string): Promise<BlogViewDto> {
-      const blog = await this.blogsQueryRepository.findById(id);
-
-      if (!blog) {
-         throw new NotFoundException('Blog not found');
-      }
-
-      return blog;
-   }*/
-
    @Get(':blogId/posts')
    //@UseGuards(OptionalJwtAuthGuard)
    async getPosts(

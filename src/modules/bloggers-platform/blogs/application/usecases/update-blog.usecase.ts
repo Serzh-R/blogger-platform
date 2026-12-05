@@ -18,7 +18,6 @@ export class UpdateBlogUseCase implements ICommandHandler<
    void
 > {
    constructor(
-      //private readonly blogsQueryRepository: BlogsQueryRepository,
       private readonly blogsRepository: BlogsRepository,
       private readonly postsRepository: PostsRepository,
    ) {}
