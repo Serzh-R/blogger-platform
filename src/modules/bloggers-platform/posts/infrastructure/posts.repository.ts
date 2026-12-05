@@ -44,6 +44,10 @@ export class PostsRepository {
          return false;
       }
 
+      if (!isUUID(dto.blogId)) {
+         return false;
+      }
+
       const updatePostSql =
          'UPDATE posts\n' +
          '\tSET title=$1, short_description=$2, content=$3\n' +

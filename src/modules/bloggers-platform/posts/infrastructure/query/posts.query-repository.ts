@@ -47,26 +47,26 @@ export class PostsQueryRepository {
          return null;
       }
 
-      const postId = post.id;
+      /* const postId = post.id;*/
 
-      const myStatusesMap = await this.likesQueryRepository.findMyStatuses(
+      /* const myStatusesMap = await this.likesQueryRepository.findMyStatuses(
          [postId],
          userId,
-      );
+      );*/
 
-      const likes =
-         await this.likesQueryRepository.findThreeNewestLikesByPostId(postId);
+      /*const likes =
+         await this.likesQueryRepository.findThreeNewestLikesByPostId(postId);*/
 
-      const newestLikes = likes.map((like) => ({
+      /*const newestLikes = likes.map((like) => ({
          addedAt: like.createdAt.toISOString(),
          userId: like.authorId,
          login: like.authorLogin,
-      }));
+      }));*/
 
       return PostViewDto.mapToView(
          post,
-         newestLikes,
-         myStatusesMap.get(postId) ?? LikeStatus.None,
+         /*newestLikes,
+         myStatusesMap.get(postId) ?? LikeStatus.None,*/
       );
    }
 
@@ -156,7 +156,8 @@ export class PostsQueryRepository {
 
       // 6. Превращаем строки SQL в посты для ответа API.
       const items = postsResponse.rows.map((post) =>
-         PostViewDto.mapToView(post, []),
+         // PostViewDto.mapToView(post, []),
+         PostViewDto.mapToView(post),
       );
 
       return PaginatedViewDto.mapToView({
