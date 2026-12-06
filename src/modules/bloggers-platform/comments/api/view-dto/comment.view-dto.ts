@@ -1,5 +1,14 @@
-import type { CommentDocument } from '../../domain/comment.entity';
 import { LikeStatus } from '../../../likes/domain/like-status.enum';
+
+type CommentViewDtoSql = {
+   id: string;
+   content: string;
+   user_id: string;
+   user_login: string;
+   post_id: string;
+   created_at: Date;
+   updated_at: Date;
+};
 
 export class CommentatorInfoViewDto {
    userId: string;
@@ -20,22 +29,22 @@ export class CommentViewDto {
    likesInfo: LikesInfoViewDto;
 
    static mapToView(
-      comment: CommentDocument,
+      comment: CommentViewDtoSql,
       myStatus: LikeStatus = LikeStatus.None,
    ): CommentViewDto {
       const dto = new CommentViewDto();
 
-      dto.id = comment._id.toString();
+      dto.id = comment.id;
       dto.content = comment.content;
       dto.commentatorInfo = {
-         userId: comment.commentatorInfo.userId,
-         userLogin: comment.commentatorInfo.userLogin,
+         userId: comment.user_id,
+         userLogin: comment.user_login,
       };
-      dto.createdAt = comment.createdAt.toISOString();
+      dto.createdAt = comment.created_at.toISOString();
 
       dto.likesInfo = {
-         likesCount: comment.likesCount,
-         dislikesCount: comment.dislikesCount,
+         likesCount: 0,
+         dislikesCount: 0,
          myStatus,
       };
 

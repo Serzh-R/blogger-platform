@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { QueryFilter, Types } from 'mongoose';
-import { LikesQueryRepository } from '../../../likes/infrastructure/query/likes.query-repository';
-import { LikeStatus } from '../../../likes/domain/like-status.enum';
+//import { InjectModel } from '@nestjs/mongoose';
+//import { QueryFilter, Types } from 'mongoose';
+//import { LikesQueryRepository } from '../../../likes/infrastructure/query/likes.query-repository';
+//import { LikeStatus } from '../../../likes/domain/like-status.enum';
 import { PostViewDto } from '../../api/view-dto/post.view-dto';
 import { Post } from '../../domain/post.entity';
-import type { PostModelType } from '../../domain/post.entity';
+//import type { PostModelType } from '../../domain/post.entity';
 import { PaginatedViewDto } from '../../../../../core/dto/paginated.view-dto';
 import { GetPostsQueryParams } from '../../api/input-dto/get-posts-query-params.input-dto';
 import { isUUID } from 'class-validator';
@@ -14,9 +14,9 @@ import { PostgresService } from '../../../../../core/postgres.service';
 @Injectable()
 export class PostsQueryRepository {
    constructor(
-      @InjectModel(Post.name)
-      private readonly PostModel: PostModelType,
-      private readonly likesQueryRepository: LikesQueryRepository,
+      //@InjectModel(Post.name)
+      //private readonly PostModel: PostModelType,
+      //private readonly likesQueryRepository: LikesQueryRepository,
       private readonly postgresService: PostgresService,
    ) {}
 
@@ -24,7 +24,7 @@ export class PostsQueryRepository {
 
    async findById(
       id: string,
-      userId: string | null = null,
+      _userId: string | null = null,
    ): Promise<PostViewDto | null> {
       if (!isUUID(id)) {
          return null;
