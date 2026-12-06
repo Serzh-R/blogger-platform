@@ -3,6 +3,7 @@ import { CommentsRepository } from '../../infrastructure/comments.repository';
 import { UpdateCommentDto } from '../dto/update-comment.dto';
 import { DomainException } from '../../../../../core/exceptions/domain-exceptions';
 import { DomainExceptionCode } from '../../../../../core/exceptions/domain-exception-codes';
+import { CommentsQueryRepository } from '../../infrastructure/query/comments.query-repository';
 
 export class UpdateCommentCommand {
    constructor(
@@ -16,10 +17,13 @@ export class UpdateCommentUseCase implements ICommandHandler<
    UpdateCommentCommand,
    void
 > {
-   constructor(private readonly commentsRepository: CommentsRepository) {}
+   constructor(
+      private readonly commentsQueryRepository: CommentsQueryRepository,
+      private readonly commentsRepository: CommentsRepository,
+   ) {}
 
    async execute({ commentId, dto }: UpdateCommentCommand): Promise<void> {
-      const comment = await this.commentsRepository.findById(commentId);
+      const comment = await this.commentsQueryRepository.findById(commentId);
 
       if (!comment) {
          throw new DomainException({
@@ -35,10 +39,16 @@ export class UpdateCommentUseCase implements ICommandHandler<
          });
       }
 
-      comment.update({
-         content: dto.content,
-      });
+      const updateComment = await this.commentsRepository.update(
+         commentId,
+         dto,
+      );
 
-      await this.commentsRepository.save(comment);
+      if (!updateComment) {
+         throw new DomainException({
+            code: DomainExceptionCode.NotFound,
+            message: 'Comment not found',
+         });
+      }
    }
 }

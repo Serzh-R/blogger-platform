@@ -7,6 +7,9 @@ import type {
    CommentModelType,
 } from '../domain/comment.entity';
 import { PostgresService } from '../../../../core/postgres.service';
+import { UpdatePostDto } from '../../posts/application/dto/update-post.dto';
+import { isUUID } from 'class-validator';
+import { UpdateCommentDto } from '../application/dto/update-comment.dto';
 
 @Injectable()
 export class CommentsRepository {
@@ -39,6 +42,43 @@ export class CommentsRepository {
       return insertResponse.rows[0].id;
    }
 
+   async update(id: string, dto: UpdateCommentDto): Promise<boolean> {
+      if (!isUUID(id)) {
+         return false;
+      }
+
+      if (!isUUID(dto.userId)) {
+         return false;
+      }
+
+      const updateCommentSql =
+         'UPDATE comments\n' +
+         '\tSET content=$1, updated_at=now()\n' +
+         '\tWHERE comments.id = $2 AND comments.user_id = $3';
+
+      const updateResponse = await this.postgresService.pool.query(
+         updateCommentSql,
+         [dto.content, id, dto.userId],
+      );
+
+      return updateResponse.rowCount === 1;
+   }
+
+   async delete(id: string): Promise<boolean> {
+      if (!isUUID(id)) {
+         return false;
+      }
+
+      const deleteCommentSql = 'DELETE FROM comments\n' + '\tWHERE id = $1';
+
+      const deleteResponse = await this.postgresService.pool.query(
+         deleteCommentSql,
+         [id],
+      );
+
+      return deleteResponse.rowCount === 1;
+   }
+
    // ****************************************************************
 
    async findById(id: string): Promise<CommentDocument | null> {
@@ -67,7 +107,7 @@ export class CommentsRepository {
       await comment.save();
    }
 
-   async delete(comment: CommentDocument): Promise<void> {
+   /*async delete(comment: CommentDocument): Promise<void> {
       await comment.deleteOne();
-   }
+   }*/
 }

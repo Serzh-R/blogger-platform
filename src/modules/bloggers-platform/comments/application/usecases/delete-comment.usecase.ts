@@ -3,6 +3,7 @@ import { CommentsRepository } from '../../infrastructure/comments.repository';
 import { LikesRepository } from '../../../likes/infrastructure/likes.repository';
 import { DomainException } from '../../../../../core/exceptions/domain-exceptions';
 import { DomainExceptionCode } from '../../../../../core/exceptions/domain-exception-codes';
+import { CommentsQueryRepository } from '../../infrastructure/query/comments.query-repository';
 
 export class DeleteCommentCommand {
    constructor(
@@ -17,12 +18,13 @@ export class DeleteCommentUseCase implements ICommandHandler<
    void
 > {
    constructor(
+      private readonly commentsQueryRepository: CommentsQueryRepository,
       private readonly commentsRepository: CommentsRepository,
       private readonly likesRepository: LikesRepository,
    ) {}
 
    async execute({ commentId, userId }: DeleteCommentCommand): Promise<void> {
-      const comment = await this.commentsRepository.findById(commentId);
+      const comment = await this.commentsQueryRepository.findById(commentId);
 
       if (!comment) {
          throw new DomainException({
@@ -38,7 +40,14 @@ export class DeleteCommentUseCase implements ICommandHandler<
          });
       }
 
-      await this.commentsRepository.delete(comment);
+      const deleteComment = await this.commentsRepository.delete(commentId);
+
+      if (!deleteComment) {
+         throw new DomainException({
+            code: DomainExceptionCode.NotFound,
+            message: 'Comment not found',
+         });
+      }
 
       await this.likesRepository.deleteByParentIds([commentId]);
    }

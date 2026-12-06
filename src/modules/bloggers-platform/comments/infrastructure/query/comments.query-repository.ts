@@ -1,22 +1,20 @@
 import { Injectable } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-//import { Types } from 'mongoose';
-import { Comment } from '../../domain/comment.entity';
-import type { CommentModelType } from '../../domain/comment.entity';
+//import { InjectModel } from '@nestjs/mongoose';
+//import { Comment } from '../../domain/comment.entity';
+//import type { CommentModelType } from '../../domain/comment.entity';
 import { CommentViewDto } from '../../api/view-dto/comment.view-dto';
 import { GetCommentsQueryParams } from '../../api/input-dto/get-comments-query-params.input-dto';
 import { PaginatedViewDto } from '../../../../../core/dto/paginated.view-dto';
-import { LikesQueryRepository } from '../../../likes/infrastructure/query/likes.query-repository';
-import { LikeStatus } from '../../../likes/domain/like-status.enum';
+//import { LikesQueryRepository } from '../../../likes/infrastructure/query/likes.query-repository';
 import { isUUID } from 'class-validator';
 import { PostgresService } from '../../../../../core/postgres.service';
 
 @Injectable()
 export class CommentsQueryRepository {
    constructor(
-      @InjectModel(Comment.name)
-      private readonly CommentModel: CommentModelType,
-      private readonly likesQueryRepository: LikesQueryRepository,
+      //@InjectModel(Comment.name)
+      //private readonly CommentModel: CommentModelType,
+      //private readonly likesQueryRepository: LikesQueryRepository,
       private readonly postgresService: PostgresService,
    ) {}
 
@@ -58,6 +56,77 @@ export class CommentsQueryRepository {
       );
    }
 
+   async findCommentsByPostId(
+      postId: string,
+      query: GetCommentsQueryParams,
+      _userId: string | null = null,
+   ): Promise<PaginatedViewDto<CommentViewDto>> {
+      // 1. Готовим фильтр, общий для обоих запросов.
+      const sqlValues: (string | number)[] = [postId];
+      const whereSql = 'WHERE comments.post_id = $1';
+
+      // 2. Считаем все комментарии, подходящие под фильтр.
+      const countSql = `
+      SELECT COUNT(*) AS total_count
+      FROM comments
+      ${whereSql}
+   `;
+
+      const countResponse = await this.postgresService.pool.query(
+         countSql,
+         sqlValues,
+      );
+
+      const totalCount = Number(countResponse.rows[0].total_count);
+
+      // 3. Выбираем столбец и направление сортировки.
+      const sortColumn = 'comments.created_at';
+
+      const sortDirection = query.sortDirection === 'asc' ? 'ASC' : 'DESC';
+
+      // 4. Добавляем размер страницы и количество пропускаемых комментариев.
+      const pageSizePosition = sqlValues.push(query.pageSize);
+      const pageSizePlaceholder = '$' + pageSizePosition;
+
+      const offsetPosition = sqlValues.push(query.calculateSkip());
+      const offsetPlaceholder = '$' + offsetPosition;
+
+      // 5. Получаем страницу комментариев вместе с логинами авторов.
+      const commentsPageSql = `
+      SELECT
+         comments.id,
+         comments.content,
+         comments.user_id,
+         comments.post_id,
+         comments.created_at,
+         comments.updated_at,
+         users.login AS user_login
+      FROM comments
+      JOIN users ON comments.user_id = users.id
+      ${whereSql}
+      ORDER BY ${sortColumn} ${sortDirection}, comments.id
+      LIMIT ${pageSizePlaceholder}
+      OFFSET ${offsetPlaceholder}
+   `;
+
+      const commentsResponse = await this.postgresService.pool.query(
+         commentsPageSql,
+         sqlValues,
+      );
+
+      // 6. Превращаем строки SQL в комментарии для ответа API.
+      const items = commentsResponse.rows.map((comment) =>
+         CommentViewDto.mapToView(comment),
+      );
+
+      return PaginatedViewDto.mapToView({
+         items,
+         page: query.pageNumber,
+         pageSize: query.pageSize,
+         totalCount,
+      });
+   }
+
    /*async findById(
       id: string,
       userId: string | null = null,
@@ -85,7 +154,7 @@ export class CommentsQueryRepository {
       );
    }*/
 
-   async findCommentsByPostId(
+   /*async findCommentsByPostId(
       postId: string,
       query: GetCommentsQueryParams,
       userId: string | null = null,
@@ -119,5 +188,5 @@ export class CommentsQueryRepository {
          pageSize: query.pageSize,
          totalCount,
       });
-   }
+   }*/
 }

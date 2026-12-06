@@ -83,6 +83,6 @@ import { DeleteDeviceByIdUseCase } from './application/usecases/delete-device-by
       DeleteDeviceByIdUseCase,
    ],
 
-   exports: [UsersRepository],
+   exports: [UsersRepository, UsersQueryRepository],
 })
 export class UserAccountsModule {}
