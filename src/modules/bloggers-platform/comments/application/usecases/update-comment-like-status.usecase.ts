@@ -1,13 +1,10 @@
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
-import { InjectModel } from '@nestjs/mongoose';
-import { CommentsRepository } from '../../infrastructure/comments.repository';
-import { UsersRepository } from '../../../../user-accounts/infrastructure/users.repository';
 import { LikesRepository } from '../../../likes/infrastructure/likes.repository';
-import { Like } from '../../../likes/domain/like.entity';
-import type { LikeModelType } from '../../../likes/domain/like.entity';
 import { LikeStatus } from '../../../likes/domain/like-status.enum';
 import { DomainException } from '../../../../../core/exceptions/domain-exceptions';
 import { DomainExceptionCode } from '../../../../../core/exceptions/domain-exception-codes';
+import { CommentsQueryRepository } from '../../infrastructure/query/comments.query-repository';
+import { UsersQueryRepository } from '../../../../user-accounts/infrastructure/query/users.query-repository';
 
 export class UpdateCommentLikeStatusCommand {
    constructor(
@@ -23,10 +20,8 @@ export class UpdateCommentLikeStatusUseCase implements ICommandHandler<
    void
 > {
    constructor(
-      @InjectModel(Like.name)
-      private readonly LikeModel: LikeModelType,
-      private readonly commentsRepository: CommentsRepository,
-      private readonly usersRepository: UsersRepository,
+      private readonly commentsQueryRepository: CommentsQueryRepository,
+      private readonly usersQueryRepository: UsersQueryRepository,
       private readonly likesRepository: LikesRepository,
    ) {}
 
@@ -35,7 +30,7 @@ export class UpdateCommentLikeStatusUseCase implements ICommandHandler<
       userId,
       likeStatus,
    }: UpdateCommentLikeStatusCommand): Promise<void> {
-      const comment = await this.commentsRepository.findById(commentId);
+      const comment = await this.commentsQueryRepository.findById(commentId);
 
       if (!comment) {
          throw new DomainException({
@@ -44,7 +39,7 @@ export class UpdateCommentLikeStatusUseCase implements ICommandHandler<
          });
       }
 
-      const user = await this.usersRepository.findById(userId);
+      const user = await this.usersQueryRepository.findById(userId);
 
       if (!user) {
          throw new DomainException({
@@ -53,44 +48,37 @@ export class UpdateCommentLikeStatusUseCase implements ICommandHandler<
          });
       }
 
-      const existingLike = await this.likesRepository.findByAuthorIdAndParentId(
-         userId,
-         commentId,
-      );
+      const existingLike =
+         await this.likesRepository.findByAuthorIdAndCommentId(
+            userId,
+            commentId,
+         );
 
-      const previousStatus = existingLike?.status ?? LikeStatus.None;
+      const previousStatus = existingLike ?? LikeStatus.None;
 
       if (previousStatus === likeStatus) {
          return;
       }
 
-      comment.updateLikeCounters(previousStatus, likeStatus);
-
       if (likeStatus === LikeStatus.None) {
          if (existingLike) {
-            await this.likesRepository.delete(existingLike);
+            await this.likesRepository.deleteCommentLike(userId, commentId);
          }
-
-         await this.commentsRepository.save(comment);
-
          return;
       }
 
       if (existingLike) {
-         existingLike.updateStatus(likeStatus);
-
-         await this.likesRepository.save(existingLike);
+         await this.likesRepository.updateCommentLike(
+            userId,
+            commentId,
+            likeStatus,
+         );
       } else {
-         const newLike = this.LikeModel.createInstance({
-            status: likeStatus,
-            authorId: user._id.toString(),
-            authorLogin: user.login,
-            parentId: commentId,
-         });
-
-         await this.likesRepository.save(newLike);
+         await this.likesRepository.createCommentLike(
+            userId,
+            commentId,
+            likeStatus,
+         );
       }
-
-      await this.commentsRepository.save(comment);
    }
 }

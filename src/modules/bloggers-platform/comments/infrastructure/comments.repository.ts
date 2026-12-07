@@ -7,7 +7,6 @@ import type {
    CommentModelType,
 } from '../domain/comment.entity';
 import { PostgresService } from '../../../../core/postgres.service';
-import { UpdatePostDto } from '../../posts/application/dto/update-post.dto';
 import { isUUID } from 'class-validator';
 import { UpdateCommentDto } from '../application/dto/update-comment.dto';
 

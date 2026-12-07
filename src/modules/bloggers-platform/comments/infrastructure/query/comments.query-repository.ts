@@ -1,22 +1,13 @@
 import { Injectable } from '@nestjs/common';
-//import { InjectModel } from '@nestjs/mongoose';
-//import { Comment } from '../../domain/comment.entity';
-//import type { CommentModelType } from '../../domain/comment.entity';
 import { CommentViewDto } from '../../api/view-dto/comment.view-dto';
 import { GetCommentsQueryParams } from '../../api/input-dto/get-comments-query-params.input-dto';
 import { PaginatedViewDto } from '../../../../../core/dto/paginated.view-dto';
-//import { LikesQueryRepository } from '../../../likes/infrastructure/query/likes.query-repository';
 import { isUUID } from 'class-validator';
 import { PostgresService } from '../../../../../core/postgres.service';
 
 @Injectable()
 export class CommentsQueryRepository {
-   constructor(
-      //@InjectModel(Comment.name)
-      //private readonly CommentModel: CommentModelType,
-      //private readonly likesQueryRepository: LikesQueryRepository,
-      private readonly postgresService: PostgresService,
-   ) {}
+   constructor(private readonly postgresService: PostgresService) {}
 
    async findById(
       id: string,
