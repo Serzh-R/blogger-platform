@@ -1,17 +1,155 @@
 import { Injectable } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Like } from '../../domain/like.entity';
-import type { LikeDocument, LikeModelType } from '../../domain/like.entity';
 import { LikeStatus } from '../../domain/like-status.enum';
+import { PostgresService } from '../../../../../core/postgres.service';
+
+type NewestLikeSql = {
+   author_id: string;
+   created_at: Date;
+   author_login: string;
+};
 
 @Injectable()
 export class LikesQueryRepository {
-   constructor(
-      @InjectModel(Like.name)
-      private readonly LikeModel: LikeModelType,
-   ) {}
+   constructor(private readonly postgresService: PostgresService) {}
 
-   async findMyStatuses(
+   async countCommentLikes(commentId: string): Promise<number> {
+      const countSql =
+         'SELECT COUNT(*) AS total_count\n' +
+         '\tFROM comment_likes\n' +
+         '\tWHERE comment_id = $1 AND status = $2';
+
+      const countResponse = await this.postgresService.pool.query(countSql, [
+         commentId,
+         LikeStatus.Like,
+      ]);
+
+      return Number(countResponse.rows[0].total_count);
+   }
+
+   async countCommentDislikes(commentId: string): Promise<number> {
+      const countSql =
+         'SELECT COUNT(*) AS total_count\n' +
+         '\tFROM comment_likes\n' +
+         '\tWHERE comment_id = $1 AND status = $2';
+
+      const countResponse = await this.postgresService.pool.query(countSql, [
+         commentId,
+         LikeStatus.Dislike,
+      ]);
+
+      return Number(countResponse.rows[0].total_count);
+   }
+
+   async countPostLikes(postId: string): Promise<number> {
+      const countSql =
+         'SELECT COUNT(*) AS total_count\n' +
+         '\tFROM post_likes\n' +
+         '\tWHERE post_id = $1 AND status = $2';
+
+      const countResponse = await this.postgresService.pool.query(countSql, [
+         postId,
+         LikeStatus.Like,
+      ]);
+
+      return Number(countResponse.rows[0].total_count);
+   }
+
+   async countPostDislikes(postId: string): Promise<number> {
+      const countSql =
+         'SELECT COUNT(*) AS total_count\n' +
+         '\tFROM post_likes\n' +
+         '\tWHERE post_id = $1 AND status = $2';
+
+      const countResponse = await this.postgresService.pool.query(countSql, [
+         postId,
+         LikeStatus.Dislike,
+      ]);
+
+      return Number(countResponse.rows[0].total_count);
+   }
+
+   async findMyCommentStatuses(
+      commentIds: string[],
+      userId: string | null,
+   ): Promise<Map<string, LikeStatus>> {
+      const myStatusesMap = new Map<string, LikeStatus>();
+
+      for (const commentId of commentIds) {
+         myStatusesMap.set(commentId, LikeStatus.None);
+      }
+
+      if (!userId || commentIds.length === 0) {
+         return myStatusesMap;
+      }
+
+      const userLikesSql =
+         'SELECT comment_id, status\n' +
+         '\tFROM comment_likes\n' +
+         '\tWHERE author_id = $1 AND comment_id = ANY($2)';
+
+      const likesResponse = await this.postgresService.pool.query(
+         userLikesSql,
+         [userId, commentIds],
+      );
+
+      for (const userLike of likesResponse.rows) {
+         myStatusesMap.set(userLike.comment_id, userLike.status);
+      }
+
+      return myStatusesMap;
+   }
+
+   async findMyPostStatuses(
+      postIds: string[],
+      userId: string | null,
+   ): Promise<Map<string, LikeStatus>> {
+      const myStatusesMap = new Map<string, LikeStatus>();
+
+      for (const postId of postIds) {
+         myStatusesMap.set(postId, LikeStatus.None);
+      }
+
+      if (!userId || postIds.length === 0) {
+         return myStatusesMap;
+      }
+
+      const userLikesSql =
+         'SELECT post_id, status\n' +
+         '\tFROM post_likes\n' +
+         '\tWHERE author_id = $1 AND post_id = ANY($2)';
+
+      const likesResponse = await this.postgresService.pool.query(
+         userLikesSql,
+         [userId, postIds],
+      );
+
+      for (const userLike of likesResponse.rows) {
+         myStatusesMap.set(userLike.post_id, userLike.status);
+      }
+
+      return myStatusesMap;
+   }
+
+   async findThreeNewestLikesByPostId(
+      postId: string,
+   ): Promise<NewestLikeSql[]> {
+      const newestLikesSql =
+         'SELECT post_likes.author_id, post_likes.created_at, users.login as author_login\n' +
+         '\tFROM post_likes\n' +
+         '\tJOIN users ON users.id = post_likes.author_id\n' +
+         '\tWHERE post_likes.post_id = $1 AND post_likes.status = $2\n' +
+         '\tORDER BY post_likes.created_at DESC\n' +
+         '\tLIMIT 3';
+
+      const likesResponse = await this.postgresService.pool.query(
+         newestLikesSql,
+         [postId, LikeStatus.Like],
+      );
+
+      return likesResponse.rows;
+   }
+
+   /* async findMyStatuses(
       parentIds: string[],
       userId: string | null,
    ): Promise<Map<string, LikeStatus>> {
@@ -37,14 +175,14 @@ export class LikesQueryRepository {
       }
 
       return myStatusesMap;
-   }
+   }*/
 
-   async findThreeNewestLikesByPostId(postId: string): Promise<LikeDocument[]> {
+   /* async findThreeNewestLikesByPostId(postId: string): Promise<LikeDocument[]> {
       return this.LikeModel.find<LikeDocument>({
          parentId: postId,
          status: LikeStatus.Like,
       })
          .sort({ createdAt: -1 })
          .limit(3);
-   }
+   }*/
 }

@@ -4,14 +4,19 @@ import { GetCommentsQueryParams } from '../../api/input-dto/get-comments-query-p
 import { PaginatedViewDto } from '../../../../../core/dto/paginated.view-dto';
 import { isUUID } from 'class-validator';
 import { PostgresService } from '../../../../../core/postgres.service';
+import { LikesQueryRepository } from '../../../likes/infrastructure/query/likes.query-repository';
+import { LikeStatus } from '../../../likes/domain/like-status.enum';
 
 @Injectable()
 export class CommentsQueryRepository {
-   constructor(private readonly postgresService: PostgresService) {}
+   constructor(
+      private readonly postgresService: PostgresService,
+      private readonly likesQueryRepository: LikesQueryRepository,
+   ) {}
 
    async findById(
       id: string,
-      _userId: string | null = null,
+      userId: string | null = null,
    ): Promise<CommentViewDto | null> {
       if (!isUUID(id)) {
          return null;
@@ -34,12 +39,21 @@ export class CommentsQueryRepository {
          return null;
       }
 
-      /*const commentId = comment.id.toString();
+      const commentId = comment.id;
 
-      const myStatusesMap = await this.likesQueryRepository.findMyStatuses(
-         [commentId],
-         userId,
-      );*/
+      const likesCount =
+         await this.likesQueryRepository.countCommentLikes(commentId);
+
+      const dislikesCount =
+         await this.likesQueryRepository.countCommentDislikes(commentId);
+
+      const myStatusesMap =
+         await this.likesQueryRepository.findMyCommentStatuses(
+            [commentId],
+            userId,
+         );
+
+      const myStatus = myStatusesMap.get(commentId) ?? LikeStatus.None;
 
       return CommentViewDto.mapToView(
          comment,
