@@ -8,6 +8,11 @@ type NewestLikeSql = {
    author_login: string;
 };
 
+type LikesCountInfo = {
+   likesCount: number;
+   dislikesCount: number;
+};
+
 @Injectable()
 export class LikesQueryRepository {
    constructor(private readonly postgresService: PostgresService) {}
@@ -147,6 +152,46 @@ export class LikesQueryRepository {
       );
 
       return likesResponse.rows;
+   }
+
+   async countCommentsLikesInfo(
+      commentIds: string[],
+   ): Promise<Map<string, LikesCountInfo>> {
+      const likesCountMap = new Map<string, LikesCountInfo>();
+
+      for (const commentId of commentIds) {
+         likesCountMap.set(commentId, { likesCount: 0, dislikesCount: 0 });
+      }
+
+      if (commentIds.length === 0) {
+         return likesCountMap;
+      }
+
+      const likesCountSql =
+         'SELECT comment_id, status, COUNT(*) as total_count\n' +
+         '\tFROM comment_likes\n' +
+         '\tWHERE comment_id = ANY($1)\n' +
+         '\tGROUP BY comment_id, status';
+
+      const likesCountResponse = await this.postgresService.pool.query(
+         likesCountSql,
+         [commentIds],
+      );
+
+      for (const row of likesCountResponse.rows) {
+         const likesInfo = likesCountMap.get(row.comment_id);
+         if (!likesInfo) {
+            continue;
+         }
+         if (row.status === LikeStatus.Like) {
+            likesInfo.likesCount = Number(row.total_count);
+         }
+         if (row.status === LikeStatus.Dislike) {
+            likesInfo.dislikesCount = Number(row.total_count);
+         }
+      }
+
+      return likesCountMap;
    }
 
    /* async findMyStatuses(

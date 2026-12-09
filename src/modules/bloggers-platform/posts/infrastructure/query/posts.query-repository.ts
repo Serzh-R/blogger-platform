@@ -1,22 +1,15 @@
 import { Injectable } from '@nestjs/common';
-//import { InjectModel } from '@nestjs/mongoose';
-//import { QueryFilter, Types } from 'mongoose';
-//import { LikesQueryRepository } from '../../../likes/infrastructure/query/likes.query-repository';
-//import { LikeStatus } from '../../../likes/domain/like-status.enum';
 import { PostViewDto } from '../../api/view-dto/post.view-dto';
-import { Post } from '../../domain/post.entity';
-//import type { PostModelType } from '../../domain/post.entity';
 import { PaginatedViewDto } from '../../../../../core/dto/paginated.view-dto';
 import { GetPostsQueryParams } from '../../api/input-dto/get-posts-query-params.input-dto';
 import { isUUID } from 'class-validator';
 import { PostgresService } from '../../../../../core/postgres.service';
+import { LikesQueryRepository } from '../../../likes/infrastructure/query/likes.query-repository';
 
 @Injectable()
 export class PostsQueryRepository {
    constructor(
-      //@InjectModel(Post.name)
-      //private readonly PostModel: PostModelType,
-      //private readonly likesQueryRepository: LikesQueryRepository,
+      private readonly likesQueryRepository: LikesQueryRepository,
       private readonly postgresService: PostgresService,
    ) {}
 
@@ -47,26 +40,26 @@ export class PostsQueryRepository {
          return null;
       }
 
-      /* const postId = post.id;*/
+      const postId = post.id;
 
-      /* const myStatusesMap = await this.likesQueryRepository.findMyStatuses(
+      const myStatusesMap = await this.likesQueryRepository.findMyStatuses(
          [postId],
          userId,
-      );*/
+      );
 
-      /*const likes =
-         await this.likesQueryRepository.findThreeNewestLikesByPostId(postId);*/
+      const likes =
+         await this.likesQueryRepository.findThreeNewestLikesByPostId(postId);
 
-      /*const newestLikes = likes.map((like) => ({
+      const newestLikes = likes.map((like) => ({
          addedAt: like.createdAt.toISOString(),
          userId: like.authorId,
          login: like.authorLogin,
-      }));*/
+      }));
 
       return PostViewDto.mapToView(
          post,
-         /*newestLikes,
-         myStatusesMap.get(postId) ?? LikeStatus.None,*/
+         newestLikes,
+         myStatusesMap.get(postId) ?? LikeStatus.None,
       );
    }
 

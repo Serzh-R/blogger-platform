@@ -31,6 +31,8 @@ export class CommentViewDto {
    static mapToView(
       comment: CommentViewDtoSql,
       myStatus: LikeStatus = LikeStatus.None,
+      likesCount: number = 0,
+      dislikesCount: number = 0,
    ): CommentViewDto {
       const dto = new CommentViewDto();
 
@@ -43,8 +45,8 @@ export class CommentViewDto {
       dto.createdAt = comment.created_at.toISOString();
 
       dto.likesInfo = {
-         likesCount: 0,
-         dislikesCount: 0,
+         likesCount: likesCount,
+         dislikesCount: dislikesCount,
          myStatus,
       };
 

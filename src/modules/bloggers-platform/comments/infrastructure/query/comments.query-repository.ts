@@ -57,14 +57,16 @@ export class CommentsQueryRepository {
 
       return CommentViewDto.mapToView(
          comment,
-         //myStatusesMap.get(commentId) ?? LikeStatus.None,
+         myStatus,
+         likesCount,
+         dislikesCount,
       );
    }
 
    async findCommentsByPostId(
       postId: string,
       query: GetCommentsQueryParams,
-      _userId: string | null = null,
+      userId: string | null = null,
    ): Promise<PaginatedViewDto<CommentViewDto>> {
       // 1. Готовим фильтр, общий для обоих запросов.
       const sqlValues: (string | number)[] = [postId];
@@ -119,10 +121,33 @@ export class CommentsQueryRepository {
          sqlValues,
       );
 
+      const commentIds = commentsResponse.rows.map((comment) => comment.id);
+
+      const myStatusesMap =
+         await this.likesQueryRepository.findMyCommentStatuses(
+            commentIds,
+            userId,
+         );
+
+      const likesCountMap =
+         await this.likesQueryRepository.countCommentsLikesInfo(commentIds);
+
       // 6. Превращаем строки SQL в комментарии для ответа API.
-      const items = commentsResponse.rows.map((comment) =>
-         CommentViewDto.mapToView(comment),
-      );
+      const items = commentsResponse.rows.map((comment) => {
+         const myStatus = myStatusesMap.get(comment.id) ?? LikeStatus.None;
+
+         const likesInfo = likesCountMap.get(comment.id) ?? {
+            likesCount: 0,
+            dislikesCount: 0,
+         };
+
+         return CommentViewDto.mapToView(
+            comment,
+            myStatus,
+            likesInfo.likesCount,
+            likesInfo.dislikesCount,
+         );
+      });
 
       return PaginatedViewDto.mapToView({
          items,
