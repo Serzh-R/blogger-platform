@@ -14,8 +14,6 @@ export class LikesRepository {
       private readonly postgresService: PostgresService,
    ) {}
 
-   // ************* SQL **********************************************
-
    async findByAuthorIdAndCommentId(
       authorId: string,
       commentId: string,
@@ -214,29 +212,9 @@ export class LikesRepository {
       return deleteResponse.rowCount === 1;
    }
 
-   // ****************************************************************
-
-   /*async findByAuthorIdAndParentId(
-      authorId: string,
-      parentId: string,
-   ): Promise<LikeDocument | null> {
-      return this.LikeModel.findOne({
-         authorId,
-         parentId,
-      });
-   }*/
-
-   /* async save(like: LikeDocument): Promise<void> {
-      await like.save();
-   }*/
-
-   /*async delete(like: LikeDocument): Promise<void> {
-      await like.deleteOne();
-   }*/
-
-   async deleteByParentIds(parentIds: string[]): Promise<void> {
+   /*async deleteByParentIds(parentIds: string[]): Promise<void> {
       await this.LikeModel.deleteMany({
          parentId: { $in: parentIds },
       });
-   }
+   }*/
 }

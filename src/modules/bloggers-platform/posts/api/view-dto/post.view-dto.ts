@@ -35,8 +35,10 @@ export class PostViewDto {
 
    static mapToView(
       post: PostViewDtoSql,
-      /*newestLikes: NewestLikeViewDto[],
-      myStatus: LikeStatus = LikeStatus.None,*/
+      myStatus: LikeStatus = LikeStatus.None,
+      likesCount: number = 0,
+      dislikesCount: number = 0,
+      newestLikes: NewestLikeViewDto[] = [],
    ): PostViewDto {
       const dto = new PostViewDto();
 
@@ -49,12 +51,10 @@ export class PostViewDto {
       dto.createdAt = post.created_at.toISOString();
 
       dto.extendedLikesInfo = {
-         likesCount: 0,
-         dislikesCount: 0,
-         myStatus: LikeStatus.None,
-         //myStatus,
-         newestLikes: [],
-         //newestLikes,
+         myStatus,
+         likesCount,
+         dislikesCount,
+         newestLikes,
       };
 
       return dto;

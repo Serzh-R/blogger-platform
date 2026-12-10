@@ -135,25 +135,6 @@ export class LikesQueryRepository {
       return myStatusesMap;
    }
 
-   async findThreeNewestLikesByPostId(
-      postId: string,
-   ): Promise<NewestLikeSql[]> {
-      const newestLikesSql =
-         'SELECT post_likes.author_id, post_likes.created_at, users.login as author_login\n' +
-         '\tFROM post_likes\n' +
-         '\tJOIN users ON users.id = post_likes.author_id\n' +
-         '\tWHERE post_likes.post_id = $1 AND post_likes.status = $2\n' +
-         '\tORDER BY post_likes.created_at DESC\n' +
-         '\tLIMIT 3';
-
-      const likesResponse = await this.postgresService.pool.query(
-         newestLikesSql,
-         [postId, LikeStatus.Like],
-      );
-
-      return likesResponse.rows;
-   }
-
    async countCommentsLikesInfo(
       commentIds: string[],
    ): Promise<Map<string, LikesCountInfo>> {
@@ -194,40 +175,106 @@ export class LikesQueryRepository {
       return likesCountMap;
    }
 
-   /* async findMyStatuses(
-      parentIds: string[],
-      userId: string | null,
-   ): Promise<Map<string, LikeStatus>> {
-      const myStatusesMap = new Map<string, LikeStatus>();
+   async countPostsLikesInfo(
+      postIds: string[],
+   ): Promise<Map<string, LikesCountInfo>> {
+      const likesCountMap = new Map<string, LikesCountInfo>();
 
-      for (const parentId of parentIds) {
-         myStatusesMap.set(parentId, LikeStatus.None);
+      for (const postId of postIds) {
+         likesCountMap.set(postId, { likesCount: 0, dislikesCount: 0 });
       }
 
-      if (!userId || parentIds.length === 0) {
-         return myStatusesMap;
+      if (postIds.length === 0) {
+         return likesCountMap;
       }
 
-      const userLikes = await this.LikeModel.find({
-         authorId: userId,
-         parentId: {
-            $in: parentIds,
-         },
-      });
+      const likesCountSql =
+         'SELECT post_id, status, COUNT(*) as total_count\n' +
+         '\tFROM post_likes\n' +
+         '\tWHERE post_id = ANY($1)\n' +
+         '\tGROUP BY post_id, status';
 
-      for (const userLike of userLikes) {
-         myStatusesMap.set(userLike.parentId, userLike.status);
+      const likesCountResponse = await this.postgresService.pool.query(
+         likesCountSql,
+         [postIds],
+      );
+
+      for (const row of likesCountResponse.rows) {
+         const likesInfo = likesCountMap.get(row.post_id);
+         if (!likesInfo) {
+            continue;
+         }
+         if (row.status === LikeStatus.Like) {
+            likesInfo.likesCount = Number(row.total_count);
+         }
+         if (row.status === LikeStatus.Dislike) {
+            likesInfo.dislikesCount = Number(row.total_count);
+         }
       }
 
-      return myStatusesMap;
-   }*/
+      return likesCountMap;
+   }
 
-   /* async findThreeNewestLikesByPostId(postId: string): Promise<LikeDocument[]> {
-      return this.LikeModel.find<LikeDocument>({
-         parentId: postId,
-         status: LikeStatus.Like,
-      })
-         .sort({ createdAt: -1 })
-         .limit(3);
-   }*/
+   async findThreeNewestLikesByPostId(
+      postId: string,
+   ): Promise<NewestLikeSql[]> {
+      const newestLikesSql =
+         'SELECT post_likes.author_id, post_likes.created_at, users.login as author_login\n' +
+         '\tFROM post_likes\n' +
+         '\tJOIN users ON users.id = post_likes.author_id\n' +
+         '\tWHERE post_likes.post_id = $1 AND post_likes.status = $2\n' +
+         '\tORDER BY post_likes.created_at DESC\n' +
+         '\tLIMIT 3';
+
+      const likesResponse = await this.postgresService.pool.query(
+         newestLikesSql,
+         [postId, LikeStatus.Like],
+      );
+
+      return likesResponse.rows;
+   }
+
+   async findThreeNewestLikesByPostIds(
+      postIds: string[],
+   ): Promise<Map<string, NewestLikeSql[]>> {
+      const newestLikesMap = new Map<string, NewestLikeSql[]>();
+
+      for (const postId of postIds) {
+         newestLikesMap.set(postId, []);
+      }
+
+      if (postIds.length === 0) {
+         return newestLikesMap;
+      }
+
+      const newestLikesSql =
+         'SELECT * \n' +
+         '\tFROM (\n' +
+         '\t\tSELECT post_likes.post_id, post_likes.author_id, post_likes.created_at, users.login as author_login, ROW_NUMBER() OVER (\n' +
+         '   \t\t\tPARTITION BY post_likes.post_id\n' +
+         '   \t\t\tORDER BY post_likes.created_at DESC\n' +
+         '\t\t) as row_num\n' +
+         '         FROM post_likes\n' +
+         '         JOIN users ON users.id = post_likes.author_id\n' +
+         '         WHERE post_likes.post_id = ANY($1) AND post_likes.status = $2\n' +
+         '\t) as ranked_likes\n' +
+         '\tWHERE row_num <= 3\n' +
+         '\tORDER BY ranked_likes.post_id, row_num';
+
+      const newestLikesResponse = await this.postgresService.pool.query(
+         newestLikesSql,
+         [postIds, LikeStatus.Like],
+      );
+
+      for (const row of newestLikesResponse.rows) {
+         const newestLikes = newestLikesMap.get(row.post_id);
+
+         newestLikes?.push({
+            author_id: row.author_id,
+            created_at: row.created_at,
+            author_login: row.author_login,
+         });
+      }
+      return newestLikesMap;
+   }
 }

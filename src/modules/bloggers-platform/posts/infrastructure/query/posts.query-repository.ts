@@ -5,6 +5,7 @@ import { GetPostsQueryParams } from '../../api/input-dto/get-posts-query-params.
 import { isUUID } from 'class-validator';
 import { PostgresService } from '../../../../../core/postgres.service';
 import { LikesQueryRepository } from '../../../likes/infrastructure/query/likes.query-repository';
+import { LikeStatus } from '../../../likes/domain/like-status.enum';
 
 @Injectable()
 export class PostsQueryRepository {
@@ -13,11 +14,9 @@ export class PostsQueryRepository {
       private readonly postgresService: PostgresService,
    ) {}
 
-   // ************* SQL **********************************************
-
    async findById(
       id: string,
-      _userId: string | null = null,
+      userId: string | null = null,
    ): Promise<PostViewDto | null> {
       if (!isUUID(id)) {
          return null;
@@ -42,7 +41,12 @@ export class PostsQueryRepository {
 
       const postId = post.id;
 
-      const myStatusesMap = await this.likesQueryRepository.findMyStatuses(
+      const likesCount = await this.likesQueryRepository.countPostLikes(postId);
+
+      const dislikesCount =
+         await this.likesQueryRepository.countPostDislikes(postId);
+
+      const myStatusesMap = await this.likesQueryRepository.findMyPostStatuses(
          [postId],
          userId,
       );
@@ -50,23 +54,27 @@ export class PostsQueryRepository {
       const likes =
          await this.likesQueryRepository.findThreeNewestLikesByPostId(postId);
 
+      const myStatus = myStatusesMap.get(postId) ?? LikeStatus.None;
+
       const newestLikes = likes.map((like) => ({
-         addedAt: like.createdAt.toISOString(),
-         userId: like.authorId,
-         login: like.authorLogin,
+         addedAt: like.created_at.toISOString(),
+         userId: like.author_id,
+         login: like.author_login,
       }));
 
       return PostViewDto.mapToView(
          post,
+         myStatus,
+         likesCount,
+         dislikesCount,
          newestLikes,
-         myStatusesMap.get(postId) ?? LikeStatus.None,
       );
    }
 
    async findAll(
       query: GetPostsQueryParams,
       blogId?: string,
-      _userId: string | null = null,
+      userId: string | null = null,
    ): Promise<PaginatedViewDto<PostViewDto>> {
       // 1. Готовим фильтр, общий для обоих запросов.
       const sqlValues: (string | number)[] = [];
@@ -147,11 +155,44 @@ export class PostsQueryRepository {
          sqlValues,
       );
 
-      // 6. Превращаем строки SQL в посты для ответа API.
-      const items = postsResponse.rows.map((post) =>
-         // PostViewDto.mapToView(post, []),
-         PostViewDto.mapToView(post),
+      const postIds = postsResponse.rows.map((post) => post.id);
+
+      const myStatusesMap = await this.likesQueryRepository.findMyPostStatuses(
+         postIds,
+         userId,
       );
+
+      const likesCountMap =
+         await this.likesQueryRepository.countPostsLikesInfo(postIds);
+
+      const newestLikesMap =
+         await this.likesQueryRepository.findThreeNewestLikesByPostIds(postIds);
+
+      // 6. Превращаем строки SQL в посты для ответа API.
+      const items = postsResponse.rows.map((post) => {
+         const myStatus = myStatusesMap.get(post.id) ?? LikeStatus.None;
+
+         const likesInfo = likesCountMap.get(post.id) ?? {
+            likesCount: 0,
+            dislikesCount: 0,
+         };
+
+         const newestLikes = newestLikesMap.get(post.id) ?? [];
+
+         const newestLikesView = newestLikes.map((like) => ({
+            addedAt: like.created_at.toISOString(),
+            userId: like.author_id,
+            login: like.author_login,
+         }));
+
+         return PostViewDto.mapToView(
+            post,
+            myStatus,
+            likesInfo.likesCount,
+            likesInfo.dislikesCount,
+            newestLikesView,
+         );
+      });
 
       return PaginatedViewDto.mapToView({
          items,
@@ -160,100 +201,4 @@ export class PostsQueryRepository {
          totalCount,
       });
    }
-   // ****************************************************************
-
-   /*async findById(
-      id: string,
-      userId: string | null = null,
-   ): Promise<PostViewDto | null> {
-      if (!Types.ObjectId.isValid(id)) {
-         return null;
-      }
-
-      const post = await this.PostModel.findById(id);
-
-      if (!post) {
-         return null;
-      }
-
-      const postId = post._id.toString();
-
-      const myStatusesMap = await this.likesQueryRepository.findMyStatuses(
-         [postId],
-         userId,
-      );
-
-      const likes =
-         await this.likesQueryRepository.findThreeNewestLikesByPostId(postId);
-
-      const newestLikes = likes.map((like) => ({
-         addedAt: like.createdAt.toISOString(),
-         userId: like.authorId,
-         login: like.authorLogin,
-      }));
-
-      return PostViewDto.mapToView(
-         post,
-         newestLikes,
-         myStatusesMap.get(postId) ?? LikeStatus.None,
-      );
-   }*/
-
-   /*async findAll(
-      query: GetPostsQueryParams,
-      blogId?: string,
-      userId: string | null = null,
-   ): Promise<PaginatedViewDto<PostViewDto>> {
-      const filter: QueryFilter<Post> = {};
-
-      if (blogId !== undefined) {
-         filter.blogId = blogId;
-      }
-
-      const [totalCount, posts] = await Promise.all([
-         this.PostModel.countDocuments(filter),
-
-         this.PostModel.find(filter)
-            .sort({ [query.sortBy]: query.sortDirection })
-            .skip(query.calculateSkip())
-            .limit(query.pageSize),
-      ]);
-
-      const postIds = posts.map((post) => post._id.toString());
-
-      const myStatusesMap = await this.likesQueryRepository.findMyStatuses(
-         postIds,
-         userId,
-      );
-
-      const items = await Promise.all(
-         posts.map(async (post): Promise<PostViewDto> => {
-            const postId = post._id.toString();
-
-            const likes =
-               await this.likesQueryRepository.findThreeNewestLikesByPostId(
-                  postId,
-               );
-
-            const newestLikes = likes.map((like) => ({
-               addedAt: like.createdAt.toISOString(),
-               userId: like.authorId,
-               login: like.authorLogin,
-            }));
-
-            return PostViewDto.mapToView(
-               post,
-               newestLikes,
-               myStatusesMap.get(postId) ?? LikeStatus.None,
-            );
-         }),
-      );
-
-      return PaginatedViewDto.mapToView({
-         items,
-         page: query.pageNumber,
-         pageSize: query.pageSize,
-         totalCount,
-      });
-   }*/
 }

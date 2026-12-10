@@ -1,6 +1,5 @@
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { CommentsRepository } from '../../infrastructure/comments.repository';
-import { LikesRepository } from '../../../likes/infrastructure/likes.repository';
 import { DomainException } from '../../../../../core/exceptions/domain-exceptions';
 import { DomainExceptionCode } from '../../../../../core/exceptions/domain-exception-codes';
 import { CommentsQueryRepository } from '../../infrastructure/query/comments.query-repository';
@@ -20,7 +19,6 @@ export class DeleteCommentUseCase implements ICommandHandler<
    constructor(
       private readonly commentsQueryRepository: CommentsQueryRepository,
       private readonly commentsRepository: CommentsRepository,
-      private readonly likesRepository: LikesRepository,
    ) {}
 
    async execute({ commentId, userId }: DeleteCommentCommand): Promise<void> {
@@ -48,7 +46,5 @@ export class DeleteCommentUseCase implements ICommandHandler<
             message: 'Comment not found',
          });
       }
-
-      await this.likesRepository.deleteByParentIds([commentId]);
    }
 }
