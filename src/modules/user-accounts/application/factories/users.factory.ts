@@ -1,8 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
 import { CreateUserInputDto } from '../../api/input-dto/create-user.input-dto';
 import { User } from '../../domain/user.entity';
-import type { UserDocument, UserModelType } from '../../domain/user.entity';
 import { UsersRepository } from '../../infrastructure/users.repository';
 import { BcryptService } from '../bcrypt.service';
 import { DomainException } from '../../../../core/exceptions/domain-exceptions';
@@ -11,13 +9,11 @@ import { DomainExceptionCode } from '../../../../core/exceptions/domain-exceptio
 @Injectable()
 export class UsersFactory {
    constructor(
-      @InjectModel(User.name)
-      private readonly UserModel: UserModelType,
       private readonly usersRepository: UsersRepository,
       private readonly bcryptService: BcryptService,
    ) {}
 
-   async create(dto: CreateUserInputDto): Promise<UserDocument> {
+   async create(dto: CreateUserInputDto): Promise<User> {
       const userByLogin = await this.usersRepository.isLoginTaken(dto.login);
 
       if (userByLogin) {
@@ -50,7 +46,7 @@ export class UsersFactory {
 
       const passwordHash = await this.bcryptService.generateHash(dto.password);
 
-      return this.UserModel.createInstance({
+      return User.createInstance({
          login: dto.login,
          email: dto.email,
          passwordHash,

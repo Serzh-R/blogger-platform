@@ -1,7 +1,5 @@
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
-import { InjectModel } from '@nestjs/mongoose';
 import { Comment } from '../../domain/comment.entity';
-import type { CommentModelType } from '../../domain/comment.entity';
 import { CommentsRepository } from '../../infrastructure/comments.repository';
 import { CreateCommentDto } from '../dto/create-comment.dto';
 import { DomainException } from '../../../../../core/exceptions/domain-exceptions';
@@ -19,8 +17,6 @@ export class CreateCommentUseCase implements ICommandHandler<
    string
 > {
    constructor(
-      @InjectModel(Comment.name)
-      private readonly CommentModel: CommentModelType,
       private readonly commentsRepository: CommentsRepository,
       private readonly postsQueryRepository: PostsQueryRepository,
       private readonly usersQueryRepository: UsersQueryRepository,
@@ -45,7 +41,7 @@ export class CreateCommentUseCase implements ICommandHandler<
          });
       }
 
-      const comment = this.CommentModel.createInstance({
+      const comment = Comment.createInstance({
          content: dto.content,
          postId: post.id,
          userId: user.id,

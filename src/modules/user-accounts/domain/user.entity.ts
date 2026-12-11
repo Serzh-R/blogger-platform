@@ -1,13 +1,9 @@
-import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Model } from 'mongoose';
 import { CreateUserDomainDto } from './dto/create-user.domain-dto';
 import {
    EmailConfirmation,
-   EmailConfirmationSchema,
 } from './email-confirmation.schema';
 import {
    PasswordRecovery,
-   PasswordRecoverySchema,
 } from './password-recovery.schema';
 
 export const loginConstraints = {
@@ -25,51 +21,20 @@ export const emailConstraints = {
    match: /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/,
 };
 
-@Schema({
-   collection: 'users',
-   timestamps: true,
-   versionKey: false,
-})
 export class User {
    id: string;
-
-   @Prop({ type: String, required: true, ...loginConstraints })
    login: string;
-
-   @Prop({ type: String, required: true, ...emailConstraints })
    email: string;
-
-   @Prop({ type: String, required: true })
    passwordHash: string;
-
-   @Prop({
-      type: EmailConfirmationSchema,
-      required: true,
-      default: () => ({
-         confirmationCode: null,
-         expirationDate: null,
-         isConfirmed: false,
-      }),
-   })
    emailConfirmation: EmailConfirmation;
-
-   @Prop({
-      type: PasswordRecoverySchema,
-      required: true,
-      default: () => ({
-         recoveryCode: null,
-         expirationDate: null,
-      }),
-   })
    passwordRecovery: PasswordRecovery;
 
    createdAt: Date;
    updatedAt: Date;
 
-   @Prop({ type: Date, default: null })
    deletedAt: Date | null;
 
-   static createInstance(dto: CreateUserDomainDto): UserDocument {
+   static createInstance(dto: CreateUserDomainDto): User {
       const user = new this();
 
       user.login = dto.login;
@@ -86,7 +51,7 @@ export class User {
       };
       user.deletedAt = null;
 
-      return user as UserDocument;
+      return user;
    }
 
    setConfirmationCode(code: string, expirationDate: Date): boolean {
@@ -166,11 +131,3 @@ export class User {
       this.deletedAt = new Date();
    }
 }
-
-export const UserSchema = SchemaFactory.createForClass(User);
-
-UserSchema.loadClass(User);
-
-export type UserDocument = HydratedDocument<User>;
-
-export type UserModelType = Model<User> & typeof User;

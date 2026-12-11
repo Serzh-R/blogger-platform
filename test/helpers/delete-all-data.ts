@@ -5,7 +5,7 @@ import { GLOBAL_PREFIX } from '../../src/setup/global-prefix.setup';
 
 export const deleteAllData = async (app: INestApplication): Promise<void> => {
    // Проверяем выбранную базу перед очисткой.
-   expect(app.get(CoreConfig).dbName).toBe('blogger_platform_test');
+   expect(app.get(CoreConfig).pgDatabase).toBe('blogger_platform_test');
 
    // Очищаем данные и проверяем успешный ответ.
    await request(app.getHttpServer())

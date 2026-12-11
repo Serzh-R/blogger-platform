@@ -5,12 +5,6 @@ import { configValidationUtility } from '../setup/config-validation.utility';
 
 @Injectable()
 export class CoreConfig {
-   @IsNotEmpty({ message: 'MONGO_URL is not defined' })
-   mongoUrl: string;
-
-   @IsNotEmpty({ message: 'DB_NAME is not defined' })
-   dbName: string;
-
    @IsNotEmpty({ message: 'SMTP_HOST is not defined' })
    smtpHost: string;
 
@@ -45,10 +39,6 @@ export class CoreConfig {
    pgPassword: string;
 
    constructor(private configService: ConfigService<any, true>) {
-      this.mongoUrl = this.configService.get('MONGO_URL');
-      this.dbName =
-         this.configService.get('DB_NAME') || 'blogger_platform_local';
-
       this.smtpHost = this.configService.get('SMTP_HOST');
       this.smtpPort = Number(this.configService.get('SMTP_PORT'));
       this.smtpUser = this.configService.get('SMTP_USER');

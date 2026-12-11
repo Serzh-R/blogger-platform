@@ -1,7 +1,5 @@
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
-import { InjectModel } from '@nestjs/mongoose';
 import { Blog } from '../../domain/blog.entity';
-import type { BlogModelType } from '../../domain/blog.entity';
 import { CreateBlogDomainDto } from '../../domain/dto/create-blog.domain-dto';
 import { BlogsRepository } from '../../infrastructure/blogs.repository';
 
@@ -14,14 +12,10 @@ export class CreateBlogUseCase implements ICommandHandler<
    CreateBlogCommand,
    string
 > {
-   constructor(
-      @InjectModel(Blog.name)
-      private readonly BlogModel: BlogModelType,
-      private readonly blogsRepository: BlogsRepository,
-   ) {}
+   constructor(private readonly blogsRepository: BlogsRepository) {}
 
    async execute({ dto }: CreateBlogCommand): Promise<string> {
-      const blog = this.BlogModel.createInstance(dto);
+      const blog = Blog.createInstance(dto);
 
       return this.blogsRepository.create(blog);
    }

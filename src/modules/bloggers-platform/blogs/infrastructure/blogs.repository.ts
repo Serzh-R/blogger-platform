@@ -8,8 +8,6 @@ import { UpdateBlogDomainDto } from '../domain/dto/update-blog.domain-dto';
 export class BlogsRepository {
    constructor(private readonly postgresService: PostgresService) {}
 
-   // ************* SQL **********************************************
-
    async create(blog: Blog) {
       const insertBlogSql = `
       INSERT INTO blogs (name, description, website_url)
@@ -59,22 +57,4 @@ export class BlogsRepository {
 
       return deleteResponse.rowCount === 1;
    }
-
-   // ****************************************************************
-
-   /*async findById(id: string): Promise<BlogDocument | null> {
-      if (!Types.ObjectId.isValid(id)) {
-         return null;
-      }
-
-      return this.BlogModel.findById(id);
-   }*/
-
-   /*async save(blog: BlogDocument): Promise<void> {
-      await blog.save();
-   }*/
-
-   /*async delete(blog: BlogDocument): Promise<void> {
-      await blog.deleteOne();
-   }*/
 }

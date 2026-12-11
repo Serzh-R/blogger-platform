@@ -1,20 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
 import { User } from '../domain/user.entity';
-import type { UserModelType, UserDocument } from '../domain/user.entity';
-import { Types } from 'mongoose';
 import { PostgresService } from '../../../core/postgres.service';
 import { isUUID } from 'class-validator';
 
 @Injectable()
 export class UsersRepository {
-   constructor(
-      @InjectModel(User.name)
-      private readonly UserModel: UserModelType,
-      private readonly postgresService: PostgresService,
-   ) {}
-
-   //*** SQL **********************************************************************
+   constructor(private readonly postgresService: PostgresService) {}
 
    async create(user: User) {
       const insertUserSql = `
@@ -146,11 +137,6 @@ export class UsersRepository {
          id: foundUser.id,
          passwordHash: foundUser.password_hash,
       };
-
-      /*return this.UserModel.findOne({
-         deletedAt: null,
-         $or: [{ login: loginOrEmail }, { email: loginOrEmail }],
-      });*/
    }
 
    async findByEmailForConfirmation(email: string): Promise<User | null> {
@@ -272,44 +258,4 @@ export class UsersRepository {
 
       return updateResponse.rowCount === 1;
    }
-
-   //****************************************************************************
-
-   /*async findByEmail(email: string): Promise<UserDocument | null> {
-      return this.UserModel.findOne({
-         email,
-         deletedAt: null,
-      });
-   }*/
-
-   async findById(id: string): Promise<UserDocument | null> {
-      if (!Types.ObjectId.isValid(id)) {
-         return null;
-      }
-
-      return this.UserModel.findOne({
-         _id: id,
-         deletedAt: null,
-      });
-   }
-
-   /*async save(user: UserDocument): Promise<void> {
-      await user.save();
-   }*/
-
-   /*async findByLogin(login: string): Promise<UserDocument | null> {
-      return this.UserModel.findOne({
-         login,
-         deletedAt: null,
-      });
-   }*/
-
-   /*async findByPasswordRecoveryCode(
-      recoveryCode: string,
-   ): Promise<UserDocument | null> {
-      return this.UserModel.findOne({
-         'passwordRecovery.recoveryCode': recoveryCode,
-         deletedAt: null,
-      });
-   }*/
 }

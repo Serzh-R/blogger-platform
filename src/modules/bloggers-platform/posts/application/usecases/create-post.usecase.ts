@@ -1,7 +1,5 @@
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
-import { InjectModel } from '@nestjs/mongoose';
 import { Post } from '../../domain/post.entity';
-import type { PostModelType } from '../../domain/post.entity';
 import { PostsRepository } from '../../infrastructure/posts.repository';
 import { CreatePostDto } from '../dto/create-post.dto';
 import { DomainException } from '../../../../../core/exceptions/domain-exceptions';
@@ -18,8 +16,6 @@ export class CreatePostUseCase implements ICommandHandler<
    string
 > {
    constructor(
-      @InjectModel(Post.name)
-      private readonly PostModel: PostModelType,
       private readonly postsRepository: PostsRepository,
       private readonly blogsQueryRepository: BlogsQueryRepository,
    ) {}
@@ -40,7 +36,7 @@ export class CreatePostUseCase implements ICommandHandler<
          });
       }
 
-      const post = this.PostModel.createInstance({
+      const post = Post.createInstance({
          title: dto.title,
          shortDescription: dto.shortDescription,
          content: dto.content,

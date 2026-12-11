@@ -1,5 +1,4 @@
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
-import { PostsRepository } from '../../../posts/infrastructure/posts.repository';
 import { UpdateBlogDomainDto } from '../../domain/dto/update-blog.domain-dto';
 import { DomainException } from '../../../../../core/exceptions/domain-exceptions';
 import { DomainExceptionCode } from '../../../../../core/exceptions/domain-exception-codes';
@@ -17,10 +16,7 @@ export class UpdateBlogUseCase implements ICommandHandler<
    UpdateBlogCommand,
    void
 > {
-   constructor(
-      private readonly blogsRepository: BlogsRepository,
-      private readonly postsRepository: PostsRepository,
-   ) {}
+   constructor(private readonly blogsRepository: BlogsRepository) {}
 
    async execute({ blogId, dto }: UpdateBlogCommand): Promise<void> {
       const updateBlog = await this.blogsRepository.update(blogId, dto);
@@ -31,7 +27,5 @@ export class UpdateBlogUseCase implements ICommandHandler<
             message: 'Blog not found',
          });
       }
-
-      await this.postsRepository.updateBlogName(blogId, dto.name);
    }
 }

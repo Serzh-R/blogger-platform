@@ -2,9 +2,7 @@ import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { JwtService } from '@nestjs/jwt';
 import type { UserContextDto } from '../../guards/dto/user-context.dto';
 import { UserAccountsConfig } from '../../config/user-accounts.config';
-import { InjectModel } from '@nestjs/mongoose';
 import { DeviceSession } from '../../domain/device-session.entity';
-import type { DeviceSessionModelType } from '../../domain/device-session.entity';
 import { DeviceSessionsRepository } from '../../infrastructure/device-sessions.repository';
 import { randomUUID } from 'node:crypto';
 
@@ -24,8 +22,6 @@ export class LoginUserUseCase implements ICommandHandler<
    constructor(
       private readonly jwtService: JwtService,
       private readonly userAccountsConfig: UserAccountsConfig,
-      @InjectModel(DeviceSession.name)
-      private readonly DeviceSessionModel: DeviceSessionModelType,
       private readonly deviceSessionsRepository: DeviceSessionsRepository,
    ) {}
 
@@ -58,7 +54,7 @@ export class LoginUserUseCase implements ICommandHandler<
          secret: this.userAccountsConfig.refreshTokenSecret,
       });
 
-      const session = this.DeviceSessionModel.createInstance({
+      const session = DeviceSession.createInstance({
          userId,
          deviceId,
          ip,
