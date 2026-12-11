@@ -116,28 +116,5 @@ export class BlogsQueryRepository {
          pageSize: query.pageSize,
          totalCount: foundBlogsCount,
       });
-
-      //const filter: QueryFilter<Blog> = {};
-
-      /*if (query.searchNameTerm) {
-         filter.name = {
-            $regex: query.searchNameTerm,
-            $options: 'i',
-         };
-      }*/
-
-      /*const totalCount = await this.BlogModel.countDocuments(filter);
-
-      const blogs = await this.BlogModel.find(filter)
-         .sort({ [query.sortBy]: query.sortDirection })
-         .skip(query.calculateSkip())
-         .limit(query.pageSize);
-
-      return PaginatedViewDto.mapToView({
-         items: blogs.map((blog) => BlogViewDto.mapToView(blog)),
-         page: query.pageNumber,
-         pageSize: query.pageSize,
-         totalCount,
-      });*/
    }
 }

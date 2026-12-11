@@ -1,10 +1,6 @@
 import { CreateUserDomainDto } from './dto/create-user.domain-dto';
-import {
-   EmailConfirmation,
-} from './email-confirmation.schema';
-import {
-   PasswordRecovery,
-} from './password-recovery.schema';
+import { EmailConfirmation } from './email-confirmation';
+import { PasswordRecovery } from './password-recovery';
 
 export const loginConstraints = {
    minLength: 3,

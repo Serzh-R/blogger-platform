@@ -1,7 +1,4 @@
 import { Injectable } from '@nestjs/common';
-/*import { InjectModel } from '@nestjs/mongoose';
-import { User } from '../../domain/user.entity';
-import type { UserModelType } from '../../domain/user.entity';*/
 import { UserViewDto } from '../../api/view-dto/user.view-dto';
 import { GetUsersQueryParams } from '../../api/input-dto/get-users-query-params.input-dto';
 import { PaginatedViewDto } from '../../../../core/dto/paginated.view-dto';
@@ -10,11 +7,7 @@ import { isUUID } from 'class-validator';
 
 @Injectable()
 export class UsersQueryRepository {
-   constructor(
-      /*@InjectModel(User.name)
-      private readonly UserModel: UserModelType,*/
-      private readonly postgresService: PostgresService,
-   ) {}
+   constructor(private readonly postgresService: PostgresService) {}
 
    async findById(id: string): Promise<UserViewDto | null> {
       if (!isUUID(id)) {
@@ -120,47 +113,6 @@ export class UsersQueryRepository {
          email: user.email,
          createdAt: user.created_at.toISOString(),
       }));
-
-      // ********************************************************************
-
-      /*const filter: QueryFilter<User> = {
-         deletedAt: null,
-      };
-
-      const searchConditions: QueryFilter<User>[] = [];
-
-      if (query.searchLoginTerm) {
-         searchConditions.push({
-            login: {
-               $regex: query.searchLoginTerm,
-               $options: 'i',
-            },
-         });
-      }
-
-      if (query.searchEmailTerm) {
-         searchConditions.push({
-            email: {
-               $regex: query.searchEmailTerm,
-               $options: 'i',
-            },
-         });
-      }
-
-      if (searchConditions.length > 0) {
-         filter.$or = searchConditions;
-      }
-
-      const totalCount = await this.UserModel.countDocuments(filter);
-
-      const users = await this.UserModel.find(filter)
-         .sort({
-            [query.sortBy]: query.sortDirection,
-         })
-         .skip(query.calculateSkip())
-         .limit(query.pageSize);
-
-      const items = users.map((user) => UserViewDto.mapToView(user));*/
 
       return PaginatedViewDto.mapToView({
          items: usersPageItems,

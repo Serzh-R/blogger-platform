@@ -28,8 +28,6 @@ export class RegisterUserUseCase implements ICommandHandler<
 
       user.setConfirmationCode(confirmationCode, expirationDate);
 
-      //await this.usersRepository.save(user);
-
       await this.usersRepository.create(user);
 
       void this.emailService
