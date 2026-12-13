@@ -8,11 +8,27 @@ import { TestingModule } from './modules/testing/testing.module';
 import { CqrsModule } from '@nestjs/cqrs';
 import { CoreModule } from './core/core.module';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { CoreConfig } from './core/core.config';
 
 @Module({
    imports: [
       configModule,
       CoreModule,
+      TypeOrmModule.forRootAsync({
+         inject: [CoreConfig],
+         useFactory: (config: CoreConfig) => ({
+            type: 'postgres',
+            host: config.pgHost,
+            port: config.pgPort,
+            username: config.pgUser,
+            password: config.pgPassword,
+            database: config.pgDatabase,
+            autoLoadEntities: true,
+            synchronize: false,
+            logging: true,
+         }),
+      }),
       CqrsModule.forRoot(),
 
       ThrottlerModule.forRoot([
