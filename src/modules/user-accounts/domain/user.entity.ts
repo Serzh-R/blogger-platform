@@ -1,6 +1,14 @@
 import { CreateUserDomainDto } from './dto/create-user.domain-dto';
 import { EmailConfirmation } from './email-confirmation';
 import { PasswordRecovery } from './password-recovery';
+import {
+   Column,
+   CreateDateColumn,
+   DeleteDateColumn,
+   Entity,
+   PrimaryGeneratedColumn,
+   UpdateDateColumn,
+} from 'typeorm';
 
 export const loginConstraints = {
    minLength: 3,
@@ -17,17 +25,37 @@ export const emailConstraints = {
    match: /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/,
 };
 
+@Entity('users')
 export class User {
+   @PrimaryGeneratedColumn('uuid')
    id: string;
+
+   @Column({ type: 'varchar', length: 10 })
    login: string;
+
+   @Column({ type: 'varchar' })
    email: string;
+
+   @Column({ name: 'password_hash', type: 'varchar' })
    passwordHash: string;
+
+   @Column(() => EmailConfirmation, { prefix: false })
    emailConfirmation: EmailConfirmation;
+
+   @Column(() => PasswordRecovery, { prefix: false })
    passwordRecovery: PasswordRecovery;
 
+   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
    createdAt: Date;
+
+   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
    updatedAt: Date;
 
+   @DeleteDateColumn({
+      name: 'deleted_at',
+      type: 'timestamptz',
+      nullable: true,
+   })
    deletedAt: Date | null;
 
    static createInstance(dto: CreateUserDomainDto): User {

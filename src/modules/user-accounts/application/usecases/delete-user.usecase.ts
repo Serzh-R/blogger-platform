@@ -15,8 +15,6 @@ export class DeleteUserUseCase implements ICommandHandler<
    constructor(private readonly usersRepository: UsersRepository) {}
 
    async execute({ userId }: DeleteUserCommand): Promise<void> {
-      //const user = await this.usersRepository.findById(userId);
-
       const wasUserDeleted = await this.usersRepository.makeDeleted(userId);
 
       if (!wasUserDeleted) {
@@ -25,9 +23,5 @@ export class DeleteUserUseCase implements ICommandHandler<
             message: 'User not found',
          });
       }
-
-      //user.makeDeleted();
-
-      //await this.usersRepository.save(user);
    }
 }

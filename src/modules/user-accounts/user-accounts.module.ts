@@ -29,6 +29,8 @@ import { SecurityDevicesController } from './api/security-devices.controller';
 import { SecurityDevicesQueryRepository } from './infrastructure/query/security-devices.query-repository';
 import { DeleteOtherDevicesUseCase } from './application/usecases/delete-other-devices.usecase';
 import { DeleteDeviceByIdUseCase } from './application/usecases/delete-device-by-id.usecase';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { User } from './domain/user.entity';
 
 @Module({
    imports: [
@@ -37,6 +39,7 @@ import { DeleteDeviceByIdUseCase } from './application/usecases/delete-device-by
       }),
       JwtModule.register({}),
       NotificationsModule,
+      TypeOrmModule.forFeature([User]),
    ],
    controllers: [UsersController, AuthController, SecurityDevicesController],
    providers: [

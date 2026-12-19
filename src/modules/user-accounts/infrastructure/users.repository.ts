@@ -2,33 +2,21 @@ import { Injectable } from '@nestjs/common';
 import { User } from '../domain/user.entity';
 import { PostgresService } from '../../../core/postgres.service';
 import { isUUID } from 'class-validator';
+import { InjectRepository } from '@nestjs/typeorm';
+import { IsNull, Repository } from 'typeorm';
 
 @Injectable()
 export class UsersRepository {
-   constructor(private readonly postgresService: PostgresService) {}
+   constructor(
+      @InjectRepository(User)
+      private readonly userOrmRepo: Repository<User>,
+      private readonly postgresService: PostgresService,
+   ) {}
 
    async create(user: User) {
-      const insertUserSql = `
-      INSERT INTO users (login, email, password_hash, email_confirmation_code, email_confirmation_expiration_date, email_confirmation_is_confirmed)
-      VALUES ($1, $2, $3, $4, $5, $6)
-      RETURNING id
-   `;
+      const savedUser = await this.userOrmRepo.save(user);
 
-      const userValues = [
-         user.login,
-         user.email,
-         user.passwordHash,
-         user.emailConfirmation.confirmationCode,
-         user.emailConfirmation.expirationDate,
-         user.emailConfirmation.isConfirmed,
-      ];
-
-      const insertResponse = await this.postgresService.pool.query(
-         insertUserSql,
-         userValues,
-      );
-
-      return insertResponse.rows[0].id;
+      return savedUser.id;
    }
 
    async makeDeleted(id: string): Promise<boolean> {
@@ -36,108 +24,73 @@ export class UsersRepository {
          return false;
       }
 
-      const makeDeletedSql =
-         'UPDATE users\n' +
-         '\tSET updated_at=now(), deleted_at=now()\n' +
-         '\tWHERE id = $1 AND deleted_at IS NULL';
+      const deleteUser = await this.userOrmRepo.softDelete(id);
 
-      const updateResponse = await this.postgresService.pool.query(
-         makeDeletedSql,
-         [id],
-      );
-
-      return updateResponse.rowCount === 1;
+      return deleteUser.affected === 1;
    }
 
    async isLoginTaken(login: string): Promise<boolean> {
-      const findUserByLoginSql =
-         'SELECT login\n' + '    FROM users\n' + '    WHERE login = $1';
+      const findUserByLogin = await this.userOrmRepo.exists({
+         where: { login },
+         withDeleted: true,
+      });
 
-      const loginSearchResult = await this.postgresService.pool.query(
-         findUserByLoginSql,
-         [login],
-      );
-
-      return loginSearchResult.rows.length > 0;
+      return findUserByLogin;
    }
 
    async isEmailTaken(email: string): Promise<boolean> {
-      const findUserByEmailSql =
-         'SELECT email\n' + '    FROM users\n' + '    WHERE email = $1';
+      const findUserByEmail = await this.userOrmRepo.exists({
+         where: { email },
+         withDeleted: true,
+      });
 
-      const emailSearchResult = await this.postgresService.pool.query(
-         findUserByEmailSql,
-         [email],
-      );
-
-      return emailSearchResult.rows.length > 0;
+      return findUserByEmail;
    }
 
    async findByConfirmationCode(
       confirmationCode: string,
    ): Promise<User | null> {
-      const findUserByConfirmationCodeSql =
-         'SELECT id, email_confirmation_code, email_confirmation_expiration_date, email_confirmation_is_confirmed\n' +
-         '\tFROM users\n' +
-         '\tWHERE email_confirmation_code = $1 AND deleted_at IS NULL';
+      const findUserByConfirmationCode = await this.userOrmRepo.findOne({
+         where: {
+            emailConfirmation: {
+               confirmationCode: confirmationCode,
+            },
+         },
+      });
 
-      const userResponse = await this.postgresService.pool.query(
-         findUserByConfirmationCodeSql,
-         [confirmationCode],
-      );
-
-      const foundUser = userResponse.rows[0];
-
-      if (!foundUser) {
-         return null;
-      }
-
-      const user = new User();
-
-      user.id = foundUser.id;
-
-      user.emailConfirmation = {
-         confirmationCode: foundUser.email_confirmation_code,
-         expirationDate: foundUser.email_confirmation_expiration_date,
-         isConfirmed: foundUser.email_confirmation_is_confirmed,
-      };
-
-      return user;
+      return findUserByConfirmationCode;
    }
 
    async saveEmailConfirmation(user: User): Promise<void> {
-      const confirmEmailSql =
-         'UPDATE users\n' +
-         '\tSET updated_at = now(), email_confirmation_is_confirmed = true\n' +
-         '\tWHERE id = $1 and deleted_at IS NULL';
-
-      await this.postgresService.pool.query(confirmEmailSql, [user.id]);
+      await this.userOrmRepo.update(
+         { id: user.id, deletedAt: IsNull() },
+         {
+            emailConfirmation: {
+               isConfirmed: user.emailConfirmation.isConfirmed,
+            },
+         },
+      );
    }
 
    async findByLoginOrEmail(
       loginOrEmail: string,
    ): Promise<{ id: string; passwordHash: string } | null> {
-      const findUserByLoginOrEmailSql =
-         'SELECT id, password_hash\n' +
-         '\tFROM users\n' +
-         '\tWHERE deleted_at IS NULL AND (login = $1 OR email = $1)';
+      const findUserByLoginOrEmail = await this.userOrmRepo.findOne({
+         select: { id: true, passwordHash: true },
+         where: [{ login: loginOrEmail }, { email: loginOrEmail }],
+      });
 
-      const resultResponse = await this.postgresService.pool.query(
-         findUserByLoginOrEmailSql,
-         [loginOrEmail],
-      );
-
-      const foundUser = resultResponse.rows[0];
-
-      if (!foundUser) {
+      if (!findUserByLoginOrEmail) {
          return null;
       }
 
       return {
-         id: foundUser.id,
-         passwordHash: foundUser.password_hash,
+         id: findUserByLoginOrEmail.id,
+         passwordHash: findUserByLoginOrEmail.passwordHash,
       };
    }
+
+   ///////////////////////////////////////////////////////////////////////////
 
    async findByEmailForConfirmation(email: string): Promise<User | null> {
       const findUserByEmailSql =
