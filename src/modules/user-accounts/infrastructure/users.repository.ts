@@ -1,16 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { User } from '../domain/user.entity';
-import { PostgresService } from '../../../core/postgres.service';
 import { isUUID } from 'class-validator';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { IsNull, MoreThan, Repository } from 'typeorm';
 
 @Injectable()
 export class UsersRepository {
    constructor(
       @InjectRepository(User)
       private readonly userOrmRepo: Repository<User>,
-      private readonly postgresService: PostgresService,
    ) {}
 
    async create(user: User) {
@@ -90,125 +88,113 @@ export class UsersRepository {
       };
    }
 
-   ///////////////////////////////////////////////////////////////////////////
-
    async findByEmailForConfirmation(email: string): Promise<User | null> {
-      const findUserByEmailSql =
-         'SELECT id, email, email_confirmation_is_confirmed\n' +
-         '\tFROM users\n' +
-         '\tWHERE deleted_at IS NULL AND email = $1';
+      const findUserByEmail = await this.userOrmRepo.findOne({
+         select: {
+            id: true,
+            email: true,
+            emailConfirmation: { isConfirmed: true },
+         },
+         where: { email },
+      });
 
-      const resultResponse = await this.postgresService.pool.query(
-         findUserByEmailSql,
-         [email],
-      );
-
-      const foundUser = resultResponse.rows[0];
-
-      if (!foundUser) {
+      if (!findUserByEmail) {
          return null;
       }
 
-      const user = new User();
-
-      user.id = foundUser.id;
-      user.email = foundUser.email;
-
-      user.emailConfirmation = {
+      findUserByEmail.emailConfirmation = {
          confirmationCode: null,
          expirationDate: null,
-         isConfirmed: foundUser.email_confirmation_is_confirmed,
+         isConfirmed: findUserByEmail.emailConfirmation.isConfirmed,
       };
 
-      user.passwordRecovery = {
+      findUserByEmail.passwordRecovery = {
          recoveryCode: null,
          expirationDate: null,
       };
 
-      return user;
+      return findUserByEmail;
    }
 
    async updateEmailConfirmation(user: User): Promise<boolean> {
-      const confirmEmailSql =
-         'UPDATE users\n' +
-         '\tSET updated_at = now(), email_confirmation_code=$2, email_confirmation_expiration_date=$3\n' +
-         '\tWHERE id = $1 AND (deleted_at IS NULL AND email_confirmation_is_confirmed=false)';
-
-      const updateResponse = await this.postgresService.pool.query(
-         confirmEmailSql,
-         [
-            user.id,
-            user.emailConfirmation.confirmationCode,
-            user.emailConfirmation.expirationDate,
-         ],
+      const confirmEmail = await this.userOrmRepo.update(
+         {
+            id: user.id,
+            deletedAt: IsNull(),
+            emailConfirmation: { isConfirmed: false },
+         },
+         {
+            emailConfirmation: {
+               confirmationCode: user.emailConfirmation.confirmationCode,
+               expirationDate: user.emailConfirmation.expirationDate,
+            },
+         },
       );
 
-      return updateResponse.rowCount === 1;
+      return confirmEmail.affected === 1;
    }
 
    async updatePasswordRecoveryCode(user: User): Promise<boolean> {
-      const confirmUpdatePasswordSql =
-         'UPDATE users\n' +
-         '\tSET updated_at=now(), password_recovery_code=$2, password_recovery_expiration_date=$3\n' +
-         '\tWHERE id = $1 AND deleted_at IS NULL';
-
-      const updateResponse = await this.postgresService.pool.query(
-         confirmUpdatePasswordSql,
-         [
-            user.id,
-            user.passwordRecovery.recoveryCode,
-            user.passwordRecovery.expirationDate,
-         ],
+      const confirmUpdatePassword = await this.userOrmRepo.update(
+         {
+            id: user.id,
+            deletedAt: IsNull(),
+         },
+         {
+            passwordRecovery: {
+               recoveryCode: user.passwordRecovery.recoveryCode,
+               expirationDate: user.passwordRecovery.expirationDate,
+            },
+         },
       );
 
-      return updateResponse.rowCount === 1;
+      return confirmUpdatePassword.affected === 1;
    }
 
    async findByPasswordRecoveryCode(
       recoveryCode: string,
    ): Promise<User | null> {
-      const findByPasswordRecoverySql =
-         'SELECT id, password_recovery_code, password_recovery_expiration_date\n' +
-         '\tFROM users\n' +
-         '\tWHERE password_recovery_code = $1 AND deleted_at IS NULL';
+      const findByPasswordRecovery = await this.userOrmRepo.findOne({
+         select: {
+            id: true,
+            passwordRecovery: { recoveryCode: true, expirationDate: true },
+         },
+         where: {
+            passwordRecovery: {
+               recoveryCode: recoveryCode,
+            },
+         },
+      });
 
-      const resultResponse = await this.postgresService.pool.query(
-         findByPasswordRecoverySql,
-         [recoveryCode],
-      );
-
-      const foundUser = resultResponse.rows[0];
-
-      if (!foundUser) {
+      if (!findByPasswordRecovery) {
          return null;
       }
 
-      const user = new User();
-
-      user.id = foundUser.id;
-
-      user.passwordRecovery = {
-         recoveryCode: foundUser.password_recovery_code,
-         expirationDate: foundUser.password_recovery_expiration_date,
-      };
-
-      return user;
+      return findByPasswordRecovery;
    }
 
    async updatePasswordHash(
       user: User,
       recoveryCode: string,
    ): Promise<boolean> {
-      const confirmUpdatePasswordHashSql =
-         'UPDATE users\n' +
-         '\tSET updated_at=now(), password_hash=$2, password_recovery_code=null, password_recovery_expiration_date=null' +
-         '\tWHERE id = $1 AND password_recovery_code = $3 AND deleted_at IS NULL AND password_recovery_expiration_date > now()';
-
-      const updateResponse = await this.postgresService.pool.query(
-         confirmUpdatePasswordHashSql,
-         [user.id, user.passwordHash, recoveryCode],
+      const confirmUpdatePasswordHash = await this.userOrmRepo.update(
+         {
+            id: user.id,
+            deletedAt: IsNull(),
+            passwordRecovery: {
+               recoveryCode,
+               expirationDate: MoreThan(new Date()),
+            },
+         },
+         {
+            passwordHash: user.passwordHash,
+            passwordRecovery: {
+               recoveryCode: null,
+               expirationDate: null,
+            },
+         },
       );
 
-      return updateResponse.rowCount === 1;
+      return confirmUpdatePasswordHash.affected === 1;
    }
 }
