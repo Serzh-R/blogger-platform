@@ -30,7 +30,7 @@ export class User {
    @PrimaryGeneratedColumn('uuid')
    id: string;
 
-   @Column({ type: 'varchar', length: 10 })
+   @Column({ type: 'varchar', collation: 'C', length: 10 })
    login: string;
 
    @Column({ type: 'varchar' })

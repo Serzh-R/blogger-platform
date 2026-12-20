@@ -2,123 +2,71 @@ import { Injectable } from '@nestjs/common';
 import { UserViewDto } from '../../api/view-dto/user.view-dto';
 import { GetUsersQueryParams } from '../../api/input-dto/get-users-query-params.input-dto';
 import { PaginatedViewDto } from '../../../../core/dto/paginated.view-dto';
-import { PostgresService } from '../../../../core/postgres.service';
 import { isUUID } from 'class-validator';
+import { InjectRepository } from '@nestjs/typeorm';
+import { FindOptionsWhere, ILike, Repository } from 'typeorm';
+import { User } from '../../domain/user.entity';
 
 @Injectable()
 export class UsersQueryRepository {
-   constructor(private readonly postgresService: PostgresService) {}
+   constructor(
+      @InjectRepository(User)
+      private readonly userOrmQueryRepo: Repository<User>,
+   ) {}
 
    async findById(id: string): Promise<UserViewDto | null> {
       if (!isUUID(id)) {
          return null;
       }
 
-      const findUserByIdSql =
-         'SELECT id, login, email, created_at\n' +
-         'FROM users\n' +
-         'WHERE id = $1 AND deleted_at IS NULL';
+      const findUserById = await this.userOrmQueryRepo.findOne({
+         select: { id: true, login: true, email: true, createdAt: true },
+         where: { id },
+      });
 
-      const userResponse = await this.postgresService.pool.query(
-         findUserByIdSql,
-         [id],
-      );
-
-      const foundUser = userResponse.rows[0];
-
-      if (!foundUser) {
+      if (!findUserById) {
          return null;
       }
 
-      return {
-         id: foundUser.id,
-         login: foundUser.login,
-         email: foundUser.email,
-         createdAt: foundUser.created_at.toISOString(),
-      };
+      return UserViewDto.mapToView(findUserById);
    }
 
    async findAll(
       query: GetUsersQueryParams,
    ): Promise<PaginatedViewDto<UserViewDto>> {
-      const sqlValues: (string | number)[] = [];
-      const sqlSearchConditions: string[] = [];
+      const searchConditions: FindOptionsWhere<User>[] = [];
 
       if (query.searchLoginTerm) {
-         sqlValues.push(`%${query.searchLoginTerm}%`);
-
-         sqlSearchConditions.push('login ILIKE $' + sqlValues.length);
+         searchConditions.push({
+            login: ILike(`%${query.searchLoginTerm}%`),
+         });
       }
 
       if (query.searchEmailTerm) {
-         sqlValues.push(`%${query.searchEmailTerm}%`);
-
-         sqlSearchConditions.push('email ILIKE $' + sqlValues.length);
+         searchConditions.push({
+            email: ILike(`%${query.searchEmailTerm}%`),
+         });
       }
 
-      let whereCondition = 'deleted_at IS NULL';
+      const [users, totalCount] = await this.userOrmQueryRepo.findAndCount({
+         select: { id: true, login: true, email: true, createdAt: true },
+         where: searchConditions,
+         order: {
+            [query.sortBy]: query.sortDirection,
+         },
+         skip: query.calculateSkip(),
+         take: query.pageSize,
+      });
 
-      if (sqlSearchConditions.length > 0) {
-         whereCondition =
-            whereCondition + ' AND (' + sqlSearchConditions.join(' OR ') + ')';
-      }
-
-      const sqlQueryText =
-         'SELECT COUNT(*) AS total_count FROM users WHERE ' + whereCondition;
-
-      const databaseResponse = await this.postgresService.pool.query(
-         sqlQueryText,
-         sqlValues,
-      );
-
-      const foundUsersCount = Number(databaseResponse.rows[0].total_count);
-
-      const pageSizePosition = sqlValues.push(query.pageSize);
-
-      const pageSizePlaceholder = '$' + pageSizePosition;
-
-      const offsetPosition = sqlValues.push(query.calculateSkip());
-
-      const offsetPlaceholder = '$' + offsetPosition;
-
-      const paginationSql =
-         'LIMIT ' + pageSizePlaceholder + ' OFFSET ' + offsetPlaceholder;
-
-      const sortColumn =
-         query.sortBy === 'createdAt' ? 'created_at' : query.sortBy;
-
-      let sortExpression = sortColumn;
-      if (sortColumn === 'login') {
-         sortExpression = sortColumn + ' COLLATE "C"';
-      }
-      const orderBySql =
-         'ORDER BY ' + sortExpression + ' ' + query.sortDirection;
-
-      const usersPageQueryText =
-         'SELECT id, login, email, created_at FROM users WHERE ' +
-         whereCondition +
-         ' ' +
-         orderBySql +
-         ' ' +
-         paginationSql;
-
-      const usersPageResponse = await this.postgresService.pool.query(
-         usersPageQueryText,
-         sqlValues,
-      );
-
-      const usersPageItems = usersPageResponse.rows.map((user) => ({
-         id: user.id,
-         login: user.login,
-         email: user.email,
-         createdAt: user.created_at.toISOString(),
-      }));
+      const usersPageItems = users.map((user) => {
+         return UserViewDto.mapToView(user);
+      });
 
       return PaginatedViewDto.mapToView({
          items: usersPageItems,
          page: query.pageNumber,
          pageSize: query.pageSize,
-         totalCount: foundUsersCount,
+         totalCount,
       });
    }
 }
