@@ -31,6 +31,7 @@ import { DeleteOtherDevicesUseCase } from './application/usecases/delete-other-d
 import { DeleteDeviceByIdUseCase } from './application/usecases/delete-device-by-id.usecase';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from './domain/user.entity';
+import { DeviceSession } from './domain/device-session.entity';
 
 @Module({
    imports: [
@@ -39,7 +40,7 @@ import { User } from './domain/user.entity';
       }),
       JwtModule.register({}),
       NotificationsModule,
-      TypeOrmModule.forFeature([User]),
+      TypeOrmModule.forFeature([User, DeviceSession]),
    ],
    controllers: [UsersController, AuthController, SecurityDevicesController],
    providers: [

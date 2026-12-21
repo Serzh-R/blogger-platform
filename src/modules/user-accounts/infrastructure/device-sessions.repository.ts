@@ -1,95 +1,71 @@
 import { Injectable } from '@nestjs/common';
 import { DeviceSession } from '../domain/device-session.entity';
-import { PostgresService } from '../../../core/postgres.service';
+import { Not, Repository } from 'typeorm';
+import { InjectRepository } from '@nestjs/typeorm';
+import { isUUID } from 'class-validator';
 
 @Injectable()
 export class DeviceSessionsRepository {
-   constructor(private readonly postgresService: PostgresService) {}
+   constructor(
+      @InjectRepository(DeviceSession)
+      private readonly deviceSessionOrmRepo: Repository<DeviceSession>,
+   ) {}
 
    async create(session: DeviceSession) {
-      const insertSessionSql = `
-      INSERT INTO device_sessions (device_id, user_id, ip, title, last_active_date, expiration_date)
-      VALUES ($1, $2, $3, $4, $5, $6)
-   `;
-
-      const userValues = [
-         session.deviceId,
-         session.userId,
-         session.ip,
-         session.title,
-         session.lastActiveDate,
-         session.expirationDate,
-      ];
-
-      await this.postgresService.pool.query(insertSessionSql, userValues);
+      await this.deviceSessionOrmRepo.insert(session);
    }
 
    async findByDeviceId(deviceId: string): Promise<DeviceSession | null> {
-      const findSessionByIdSql =
-         'SELECT device_id, user_id, ip, title, last_active_date, expiration_date\n' +
-         '\tFROM device_sessions\n' +
-         '\tWHERE device_id = $1';
-
-      const resultResponse = await this.postgresService.pool.query(
-         findSessionByIdSql,
-         [deviceId],
-      );
-
-      const finedSession = resultResponse.rows[0];
-
-      if (!finedSession) {
+      if (!isUUID(deviceId)) {
          return null;
       }
 
-      const session = new DeviceSession();
+      const findSessionById = await this.deviceSessionOrmRepo.findOne({
+         /*select: {
+            deviceId: true,
+            userId: true,
+            ip: true,
+            title: true,
+            lastActiveDate: true,
+            expirationDate: true,
+         },*/
+         where: { deviceId },
+      });
 
-      ((session.deviceId = finedSession.device_id),
-         (session.userId = finedSession.user_id),
-         (session.ip = finedSession.ip),
-         (session.title = finedSession.title),
-         (session.lastActiveDate = finedSession.last_active_date),
-         (session.expirationDate = finedSession.expiration_date));
-
-      return session;
+      return findSessionById;
    }
 
    async updateDates(session: DeviceSession): Promise<boolean> {
-      const updateDateSessionSql =
-         'UPDATE device_sessions\n' +
-         '\tSET last_active_date= $2, expiration_date= $3\n' +
-         '\tWHERE device_id = $1';
-
-      const updateResponse = await this.postgresService.pool.query(
-         updateDateSessionSql,
-         [session.deviceId, session.lastActiveDate, session.expirationDate],
+      const updateDateSession = await this.deviceSessionOrmRepo.update(
+         { deviceId: session.deviceId },
+         {
+            lastActiveDate: session.lastActiveDate,
+            expirationDate: session.expirationDate,
+         },
       );
 
-      return updateResponse.rowCount === 1;
+      return updateDateSession.affected === 1;
    }
 
    async deleteByDeviceId(deviceId: string): Promise<boolean> {
-      const deleteSessionSql =
-         'DELETE FROM device_sessions\n' + '\tWHERE device_id = $1';
+      if (!isUUID(deviceId)) {
+         return false;
+      }
 
-      const deleteResponse = await this.postgresService.pool.query(
-         deleteSessionSql,
-         [deviceId],
-      );
+      const deleteSession = await this.deviceSessionOrmRepo.delete({
+         deviceId,
+      });
 
-      return deleteResponse.rowCount === 1;
+      return deleteSession.affected === 1;
    }
 
    async deleteOtherSessions(
       userId: string,
       currentDeviceId: string,
    ): Promise<void> {
-      const deleteOtherSessionSql =
-         'DELETE FROM device_sessions\n' +
-         '\tWHERE device_id <> $1 AND user_id = $2';
-
-      await this.postgresService.pool.query(deleteOtherSessionSql, [
-         currentDeviceId,
-         userId,
-      ]);
+      await this.deviceSessionOrmRepo.delete({
+         deviceId: Not(currentDeviceId),
+         userId: userId,
+      });
    }
 }

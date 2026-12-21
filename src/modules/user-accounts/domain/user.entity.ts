@@ -6,9 +6,11 @@ import {
    CreateDateColumn,
    DeleteDateColumn,
    Entity,
+   OneToMany,
    PrimaryGeneratedColumn,
    UpdateDateColumn,
 } from 'typeorm';
+import { DeviceSession } from './device-session.entity';
 
 export const loginConstraints = {
    minLength: 3,
@@ -30,10 +32,10 @@ export class User {
    @PrimaryGeneratedColumn('uuid')
    id: string;
 
-   @Column({ type: 'varchar', collation: 'C', length: 10 })
+   @Column({ type: 'varchar', collation: 'C', length: 10, unique: true })
    login: string;
 
-   @Column({ type: 'varchar' })
+   @Column({ type: 'varchar', unique: true })
    email: string;
 
    @Column({ name: 'password_hash', type: 'varchar' })
@@ -57,6 +59,9 @@ export class User {
       nullable: true,
    })
    deletedAt: Date | null;
+
+   @OneToMany(() => DeviceSession, (device) => device.user, {})
+   deviceSession: DeviceSession[];
 
    static createInstance(dto: CreateUserDomainDto): User {
       const user = new this();
