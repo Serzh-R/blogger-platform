@@ -1,25 +1,29 @@
 import { Injectable } from '@nestjs/common';
 import { DeviceSessionViewDto } from '../../api/view-dto/device-session.view-dto';
-import { PostgresService } from '../../../../core/postgres.service';
+import { InjectRepository } from '@nestjs/typeorm';
+import { MoreThan, Repository } from 'typeorm';
+import { DeviceSession } from '../../domain/device-session.entity';
 
 @Injectable()
 export class SecurityDevicesQueryRepository {
-   constructor(private readonly postgresService: PostgresService) {}
+   constructor(
+      @InjectRepository(DeviceSession)
+      private readonly securityDeviceOrmQueryRepo: Repository<DeviceSession>,
+   ) {}
 
    async findAllByUserId(userId: string): Promise<DeviceSessionViewDto[]> {
       const findAllActiveSessionByUserId =
-         'SELECT device_id, ip, title, last_active_date\n' +
-         '\tFROM device_sessions\n' +
-         '\tWHERE user_id = $1 AND expiration_date > now()';
+         await this.securityDeviceOrmQueryRepo.find({
+            select: {
+               deviceId: true,
+               ip: true,
+               title: true,
+               lastActiveDate: true,
+            },
+            where: { userId, expirationDate: MoreThan(new Date()) },
+         });
 
-      const resultResponse = await this.postgresService.pool.query(
-         findAllActiveSessionByUserId,
-         [userId],
-      );
-
-      const finedSession = resultResponse.rows;
-
-      return finedSession.map((session) =>
+      return findAllActiveSessionByUserId.map((session) =>
          DeviceSessionViewDto.mapToView(session),
       );
    }

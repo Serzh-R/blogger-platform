@@ -1,9 +1,4 @@
-type DeviceSessionRow = {
-   ip: string;
-   title: string;
-   last_active_date: Date;
-   device_id: string;
-};
+import { DeviceSession } from '../../domain/device-session.entity';
 
 export class DeviceSessionViewDto {
    ip: string;
@@ -11,12 +6,12 @@ export class DeviceSessionViewDto {
    lastActiveDate: string;
    deviceId: string;
 
-   static mapToView(session: DeviceSessionRow): DeviceSessionViewDto {
+   static mapToView(session: DeviceSession): DeviceSessionViewDto {
       return {
          ip: session.ip,
          title: session.title,
-         lastActiveDate: session.last_active_date.toISOString(),
-         deviceId: session.device_id,
+         lastActiveDate: session.lastActiveDate.toISOString(),
+         deviceId: session.deviceId,
       };
    }
 }

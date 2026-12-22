@@ -2,7 +2,7 @@ import type { CreateDeviceSessionDomainDto } from './dto/create-device-session.d
 import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { User } from './user.entity';
 
-@Entity('device-sessions')
+@Entity('device_sessions')
 export class DeviceSession {
    @Column({ name: 'user_id', type: 'uuid' })
    userId: string;
