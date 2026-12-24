@@ -25,7 +25,7 @@ import { CoreConfig } from './core/core.config';
             password: config.pgPassword,
             database: config.pgDatabase,
             autoLoadEntities: true,
-            synchronize: false,
+            synchronize: true,
             logging: true,
          }),
       }),

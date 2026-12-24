@@ -1,11 +1,4 @@
-type blogViewDtoSql = {
-   id: string;
-   name: string;
-   description: string;
-   website_url: string;
-   created_at: Date;
-   is_membership: boolean;
-};
+import { Blog } from '../../domain/blog.entity';
 
 export class BlogViewDto {
    id: string;
@@ -15,15 +8,15 @@ export class BlogViewDto {
    createdAt: string;
    isMembership: boolean;
 
-   static mapToView(blog: blogViewDtoSql): BlogViewDto {
+   static mapToView(blog: Blog): BlogViewDto {
       const dto = new BlogViewDto();
 
       dto.id = blog.id;
       dto.name = blog.name;
       dto.description = blog.description;
-      dto.websiteUrl = blog.website_url;
-      dto.createdAt = blog.created_at.toISOString();
-      dto.isMembership = blog.is_membership;
+      dto.websiteUrl = blog.websiteUrl;
+      dto.createdAt = blog.createdAt.toISOString();
+      dto.isMembership = blog.isMembership;
 
       return dto;
    }

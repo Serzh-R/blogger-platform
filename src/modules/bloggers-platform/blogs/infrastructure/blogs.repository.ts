@@ -1,28 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { Blog } from '../domain/blog.entity';
-import { PostgresService } from '../../../../core/postgres.service';
 import { isUUID } from 'class-validator';
 import { UpdateBlogDomainDto } from '../domain/dto/update-blog.domain-dto';
+import { Repository } from 'typeorm';
+import { InjectRepository } from '@nestjs/typeorm';
 
 @Injectable()
 export class BlogsRepository {
-   constructor(private readonly postgresService: PostgresService) {}
+   constructor(
+      @InjectRepository(Blog)
+      private readonly blogOrmRepo: Repository<Blog>,
+   ) {}
 
    async create(blog: Blog) {
-      const insertBlogSql = `
-      INSERT INTO blogs (name, description, website_url)
-      VALUES ($1, $2, $3)
-      RETURNING id
-   `;
+      const savedBlog = await this.blogOrmRepo.save(blog);
 
-      const blogValues = [blog.name, blog.description, blog.websiteUrl];
-
-      const insertResponse = await this.postgresService.pool.query(
-         insertBlogSql,
-         blogValues,
-      );
-
-      return insertResponse.rows[0].id;
+      return savedBlog.id;
    }
 
    async update(id: string, dto: UpdateBlogDomainDto): Promise<boolean> {
@@ -30,17 +23,9 @@ export class BlogsRepository {
          return false;
       }
 
-      const updateBlogSql =
-         'UPDATE blogs\n' +
-         '\tSET name=$2, description=$3, website_url=$4\n' +
-         '\tWHERE id = $1;';
+      const updateBlog = await this.blogOrmRepo.update(id, dto);
 
-      const updateResponse = await this.postgresService.pool.query(
-         updateBlogSql,
-         [id, dto.name, dto.description, dto.websiteUrl],
-      );
-
-      return updateResponse.rowCount === 1;
+      return updateBlog.affected === 1;
    }
 
    async delete(id: string): Promise<boolean> {
@@ -48,13 +33,8 @@ export class BlogsRepository {
          return false;
       }
 
-      const deleteBlogSql = 'DELETE FROM blogs\n' + '\tWHERE id = $1';
+      const deleteBlog = await this.blogOrmRepo.delete(id);
 
-      const deleteResponse = await this.postgresService.pool.query(
-         deleteBlogSql,
-         [id],
-      );
-
-      return deleteResponse.rowCount === 1;
+      return deleteBlog.affected === 1;
    }
 }

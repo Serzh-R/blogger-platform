@@ -32,7 +32,7 @@ export class User {
    @PrimaryGeneratedColumn('uuid')
    id: string;
 
-   @Column({ type: 'varchar', collation: 'C', length: 10, unique: true })
+   @Column({ type: 'varchar', length: 10, collation: 'C', unique: true })
    login: string;
 
    @Column({ type: 'varchar', unique: true })

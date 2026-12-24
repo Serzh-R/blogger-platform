@@ -24,6 +24,8 @@ import { DeleteCommentUseCase } from './comments/application/usecases/delete-com
 import { UpdatePostLikeStatusUseCase } from './posts/application/usecases/update-post-like-status.usecase';
 import { UpdateCommentLikeStatusUseCase } from './comments/application/usecases/update-comment-like-status.usecase';
 import { SaBlogsController } from './blogs/api/sa-blogs.controller';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { Blog } from './blogs/domain/blog.entity';
 
 @Module({
    imports: [
@@ -31,6 +33,7 @@ import { SaBlogsController } from './blogs/api/sa-blogs.controller';
          session: false,
       }),
       UserAccountsModule,
+      TypeOrmModule.forFeature([Blog]),
    ],
    controllers: [
       BlogsController,
