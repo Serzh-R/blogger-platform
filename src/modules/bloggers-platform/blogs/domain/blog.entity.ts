@@ -4,9 +4,11 @@ import {
    Column,
    CreateDateColumn,
    Entity,
+   OneToMany,
    PrimaryGeneratedColumn,
    UpdateDateColumn,
 } from 'typeorm';
+import { Post } from '../../posts/domain/post.entity';
 
 @Entity('blogs')
 export class Blog {
@@ -30,6 +32,9 @@ export class Blog {
 
    @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
    updatedAt: Date;
+
+   @OneToMany(() => Post, (post) => post.blog, {})
+   post: Post[];
 
    static createInstance(dto: CreateBlogDomainDto): Blog {
       const blog = new this();

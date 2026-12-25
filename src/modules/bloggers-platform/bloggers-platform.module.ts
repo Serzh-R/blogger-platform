@@ -26,6 +26,7 @@ import { UpdateCommentLikeStatusUseCase } from './comments/application/usecases/
 import { SaBlogsController } from './blogs/api/sa-blogs.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Blog } from './blogs/domain/blog.entity';
+import { Post } from './posts/domain/post.entity';
 
 @Module({
    imports: [
@@ -33,7 +34,7 @@ import { Blog } from './blogs/domain/blog.entity';
          session: false,
       }),
       UserAccountsModule,
-      TypeOrmModule.forFeature([Blog]),
+      TypeOrmModule.forFeature([Blog, Post]),
    ],
    controllers: [
       BlogsController,

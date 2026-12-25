@@ -6,15 +6,75 @@ import { isUUID } from 'class-validator';
 import { PostgresService } from '../../../../../core/postgres.service';
 import { LikesQueryRepository } from '../../../likes/infrastructure/query/likes.query-repository';
 import { LikeStatus } from '../../../likes/domain/like-status.enum';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Post } from '../../domain/post.entity';
+import { Repository } from 'typeorm';
 
 @Injectable()
 export class PostsQueryRepository {
    constructor(
+      @InjectRepository(Post)
+      private readonly postOrmQueryRepo: Repository<Post>,
       private readonly likesQueryRepository: LikesQueryRepository,
       private readonly postgresService: PostgresService,
    ) {}
 
    async findById(
+      id: string,
+      userId: string | null = null,
+   ): Promise<PostViewDto | null> {
+      if (!isUUID(id)) {
+         return null;
+      }
+
+      const findPostById = await this.postOrmQueryRepo
+         .createQueryBuilder('post')
+         .select([
+            'post.id',
+            'post.title',
+            'post.shortDescription',
+            'post.content',
+            'post.blogId',
+            'post.createdAt',
+         ])
+         .leftJoinAndSelect('post.blog', 'blog')
+         .where('post.id = :id', { id })
+         .getOne();
+
+      if (!findPostById) {
+         return null;
+      }
+
+      /* const likesCount = await this.likesQueryRepository.countPostLikes(
+         findPostById.id,
+      );*/
+
+      /* const dislikesCount = await this.likesQueryRepository.countPostDislikes(
+         findPostById.id,
+      );*/
+
+      /*const myStatusesMap = await this.likesQueryRepository.findMyPostStatuses(
+         [findPostById.id],
+         userId,
+      );*/
+
+      /*const likes =
+         await this.likesQueryRepository.findThreeNewestLikesByPostId(
+            findPostById.id,
+         );*/
+
+      //const myStatus = myStatusesMap.get(findPostById.id) ?? LikeStatus.None;
+
+      /*const newestLikes = likes.map((like) => ({
+         addedAt: like.created_at.toISOString(),
+         userId: like.author_id,
+         login: like.author_login,
+      }));*/
+
+      return PostViewDto.mapToView(findPostById);
+   }
+
+   /*async findById(
       id: string,
       userId: string | null = null,
    ): Promise<PostViewDto | null> {
@@ -69,7 +129,7 @@ export class PostsQueryRepository {
          dislikesCount,
          newestLikes,
       );
-   }
+   }*/
 
    async findAll(
       query: GetPostsQueryParams,
